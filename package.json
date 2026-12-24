@@ -1,17 +1,19 @@
 {
   "type": "module",
   "devDependencies": {
+    "@playwright/test": "1.61.1",
     "concurrently": "^10.0.3",
-    "esbuild": "^0.28.1",
+    "esbuild": "^0.28.2",
     "http-server": "^14.1.1",
     "typescript": "^7.0.2"
   },
   "scripts": {
     "type-check": "tsc --noEmit",
-    "build": "esbuild src/index.ts src/renderer/worker/curve_worker.ts src/ui/vector_field_worker.ts --bundle --outdir=dist --minify --sourcemap",
-    "watch": "esbuild src/index.ts src/renderer/worker/curve_worker.ts src/ui/vector_field_worker.ts --bundle --outdir=dist --minify --sourcemap --watch",
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
     "serve": "http-server ./",
-    "dev": "concurrently \"npm run watch\" \"npm run serve\""
+    "dev": "concurrently \"npm run watch\" \"npm run serve\"",
+    "test": "npm run build && playwright test"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.5",
