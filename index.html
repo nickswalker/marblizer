@@ -2,14 +2,18 @@
 <html>
 <head>
     <meta charset=utf-8>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Marblizer</title>
     <meta name="description" content="Interactive paper marbling simulation. Create awesome patterns.">
     <meta name="author" content="Nick Walker"/>
     <meta property="og:image" content="https://marblizer.nickwalker.us/media/images/og-banner.jpg"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Marblizer in cream lettering over swirling ribbons of indigo, turquoise, coral and burgundy."/>
     <link rel="canonical" href="https://marblizer.nickwalker.us/">
 
-    <link rel="shortcut icon" href="/media/images/favicon.png"/>
+    <link rel="icon" type="image/png" sizes="256x256" href="/media/images/favicon.png"/>
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/media/images/favicon.svg"/>
     <link rel="apple-touch-icon" href="/media/images/apple-touch-icon.png">
     <link rel="mask-icon" href="/media/images/mask.svg" color="#891920">
     <link rel="manifest" href="/manifest.json">
@@ -21,8 +25,6 @@
 
     <link rel="stylesheet" href="media/css/style.css"/>
     <script type="module" src="/dist/index.js"></script>
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css" integrity="sha512-uf06llspW44/LZpHzHT6qBOIVODjWtv4MxCricRxkzvopAlSWnTf6hpZTFxuuZcuNE9CBQhqE0Seu1CoRk84nQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
     <script>
         window.goatcounter = {
@@ -95,7 +97,7 @@
         </div>
     </div>
     <div id="options" class="button-section marbling-pane" role="group" aria-label="File and view controls">
-        <div id="logo"><img src="media/images/logo.svg" width="44" alt="Marblizer"></div>
+        <div id="logo"><img src="/media/images/favicon.svg" width="32" height="32" alt="Marblizer"></div>
         <button type="button" class="save-image tool" title="Quick PNG"><marbling-icon name="save-image"></marbling-icon></button>
         <button type="button" class="files tool" title="Save, open or export" aria-haspopup="dialog"><marbling-icon name="files"></marbling-icon></button>
         <button type="button" class="show-script-editor tool" title="Script editor"><marbling-icon name="code"></marbling-icon></button>
