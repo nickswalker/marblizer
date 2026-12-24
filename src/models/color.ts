@@ -47,7 +47,7 @@ export default class Color {
 
     toHexString() {
         function componentToHex(c: number) {
-            let hex = c.toString(16);
+            const hex = Math.round(c).toString(16);
             return hex.length == 1 ? "0" + hex : hex;
         }
 
@@ -60,7 +60,7 @@ export default class Color {
 
     toHexStringWithAlpha() {
         function componentToHex(c: number) {
-            let hex = c.toString(16);
+            const hex = Math.round(c).toString(16);
             return hex.length == 1 ? "0" + hex : hex;
         }
 

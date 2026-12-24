@@ -109,14 +109,19 @@ addEventListener('DOMContentLoaded', async function () {
     if (parameter != null && confirm("Execute passed in program?")) {
         const decompressed = LZString.decompressFromEncodedURIComponent(parameter);
         if (decompressed != null) {
-            const program = new UserProgram(decompressed);
-            const result = await program.execute(new Vec2(window.innerWidth, window.innerHeight), {
-                history: composition.getHistory(),
-                foregroundColor: ui.colorPane.currentColor,
-                backgroundColor: ui.colorPane.backgroundColor,
-                getColorsAt: (points) => composition.getColorsAt(points),
-            });
-            composition.applyOperations(result);
+            try {
+                const program = new UserProgram(decompressed);
+                const result = await program.execute(new Vec2(window.innerWidth, window.innerHeight), {
+                    history: composition.getHistory(),
+                    foregroundColor: ui.colorPane.currentColor,
+                    backgroundColor: ui.colorPane.backgroundColor,
+                    getColorsAt: (points) => composition.getColorsAt(points),
+                });
+                composition.applyOperations(result);
+            } catch (error) {
+                alert(error);
+                return;
+            }
         }
         const gc = (window as any).goatcounter;
         if (gc?.count) gc.count({ path: "marblizer.shared-script-load", event: true });

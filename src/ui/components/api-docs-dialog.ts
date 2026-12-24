@@ -16,13 +16,16 @@ const globals: ApiSection[] = [
     {
         title: "Vec2",
         entries: [
-            {signature: "new Vec2(x, y)", description: "A 2D point or vector. Used as the position argument to every operation."},
+            {signature: "new Vec2(x, y)", description: "A point or direction in CSS pixels. The origin is at top left, with x increasing right and y down."},
+            {signature: "v.add(u), v.sub(u), v.scale(k), v.perp(), v.norm()", description: "Return new vectors. perp rotates a quarter turn and norm gives a unit vector for nonzero v."},
+            {signature: "v.x, v.y, v.length(), v.angle(), v.dot(u)", description: "Coordinates, magnitude, angle in radians and dot product."},
         ],
     },
     {
         title: "Color",
         entries: [
-            {signature: "new Color(r, g, b, a = 1.0)", description: "An RGBA color, components 0–255 (alpha 0–1)."},
+            {signature: "new Color(r, g, b, a = 1.0)", description: "Use integer RGB channels from 0 to 255. Alpha (0–1) is stored on Color, but marbling operations paint opaque ink."},
+            {signature: "color.toHexString(), color.toRGBString()", description: "Format a color as #rrggbb or rgb(r, g, b)."},
             {signature: "Color.withHex(hex)", description: "Parses a #rrggbb (or rrggbb) string into a Color, or null if it doesn't match."},
             {signature: "Color.withRGB(\"rgb(r, g, b)\")", description: "Parses an rgb(...) string into a Color, or null if it doesn't match."},
         ],
@@ -30,7 +33,7 @@ const globals: ApiSection[] = [
     {
         title: "colorSets",
         entries: [
-            {signature: "colorSets", description: "An array of 4 preset palettes, each an array of 5 Colors, matching the app's built-in color sets."},
+            {signature: "colorSets", description: "Built-in palettes of Color objects. For example, colorSets[0][2] selects the third color in the first row."},
         ],
     },
     {
@@ -40,21 +43,27 @@ const globals: ApiSection[] = [
         ],
     },
     {
+        title: "ScatterOperation",
+        entries: [
+            {signature: "new ScatterOperation([{center, radius, color}, …])", description: "Paint discs in order without displacing ink. Each center is a Vec2, radius is positive and color is a Color. One undo removes the entire group. Read the discs via .drops."},
+        ],
+    },
+    {
         title: "LineTine",
         entries: [
-            {signature: "new LineTine(origin, direction, numTines, spacing)", description: "Rakes a straight comb through the field, starting at origin along direction."},
+            {signature: "new LineTine(origin, direction, numTines, spacing, reach = 4000)", description: "Drag from origin by a nonzero Vec2, not an endpoint. Length controls strength. numTines counts teeth on each side of the central tooth, spacing sets their separation. Positive reach controls how far the effect extends past the ends."},
         ],
     },
     {
         title: "WavyLineTine",
         entries: [
-            {signature: "new WavyLineTine(origin, direction, numTines, spacing)", description: "Like LineTine, but the comb follows a wave for a rippled pattern."},
+            {signature: "new WavyLineTine(origin, direction, numTines, spacing, reach = 4000, wave = {})", description: "Drag by a nonzero Vec2 to ripple ink sideways. Reach controls falloff as above. Set wave.wavelength (default 400 pixels), wave.amplitude (default 10 plus one tenth of drag length) and wave.phase (default 0 radians). numTines and spacing are accepted but do not shape the wave."},
         ],
     },
     {
         title: "CircularLineTine",
         entries: [
-            {signature: "new CircularLineTine(origin, radius, numTines, interval, counterClockwise = false)", description: "Rakes the field around a circle centered at origin."},
+            {signature: "new CircularLineTine(origin, radius, numTines, interval, counterClockwise = false)", description: "Sweep around origin at radius, with numTines additional rings on each side separated by interval. Use 0 tines and a positive interval for one circle."},
         ],
     },
     {
@@ -74,10 +83,10 @@ const globals: ApiSection[] = [
 const context: ApiSection = {
     title: "Script context (this)",
     entries: [
-        {signature: "this.canvasWidth, this.canvasHeight", description: "The current canvas size in pixels."},
-        {signature: "this.history", description: "The array of operations already applied to the composition, oldest first. Use instanceof to filter by operation type."},
+        {signature: "this.canvasWidth, this.canvasHeight", description: "The current canvas size in CSS pixels."},
+        {signature: "this.history", description: "A shallow copy of the history at the start of the run, oldest first. Treat the operations as read-only. Use instanceof to filter by operation type."},
         {signature: "this.foregroundColor, this.backgroundColor", description: "The Colors currently selected in the foreground/background swatches."},
-        {signature: "await this.colorAt(point)", description: "Reads back the rendered Color at a single Vec2 point, or null if it's outside the canvas."},
+        {signature: "await this.colorAt(point)", description: "Samples the committed canvas before this script’s operations are applied. Returns a Color at a Vec2 point, or null if it's outside the canvas."},
         {signature: "await this.colorsAt(points)", description: "Reads back the rendered Color at each point in an array of Vec2s in a single round trip, useful for sampling a region."},
     ],
 };
@@ -109,7 +118,10 @@ export default class ApiDocsDialog extends Overlay {
                 border-top: 1px solid rgba(255, 255, 255, 0.12);
             }
 
+            code { overflow-wrap: anywhere; }
+
             .signature {
+                overflow-wrap: anywhere;
                 font-family: monospace;
                 font-weight: 600;
             }
@@ -191,9 +203,13 @@ export default class ApiDocsDialog extends Overlay {
     protected content(): TemplateResult {
         return html`
             <p>
-                A script is a JavaScript function body that returns an array of
-                operations. It may be async and use await. The following globals
-                and context members are available to it.
+                Write JavaScript here. You can use <code>await</code>. Return an array
+                of operations to append in order, or <code>return []</code> for no change.
+                Each operation is one undo step. Only run scripts you trust.
+            </p>
+            <p>
+                <code>const p = new Vec2(this.canvasWidth / 2, this.canvasHeight / 2);<br>
+                return [new InkDropOperation(p, 50, this.foregroundColor)];</code>
             </p>
             ${this.renderSection(context)}
             ${globals.map((section) => html`

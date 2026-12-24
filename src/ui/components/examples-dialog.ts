@@ -22,7 +22,9 @@ export default class ExamplesDialog extends Overlay {
             }
 
             .example {
-                display: block;
+                display: flex;
+                align-items: center;
+                gap: var(--space-md, 12px);
                 width: 100%;
                 padding: var(--space-sm, 8px) 0;
                 background: none;
@@ -35,8 +37,17 @@ export default class ExamplesDialog extends Overlay {
                 cursor: pointer;
             }
 
-            .example:hover, .example:focus-visible {
-                background-color: var(--color-button-hover-bg, rgba(255, 255, 255, 0.1));
+            @media (hover: hover) {
+                .example:hover {
+                    background-color: var(--color-button-hover-bg, rgba(255, 255, 255, 0.1));
+                }
+            }
+
+            img {
+                width: clamp(68px, 20%, 100px);
+                height: auto;
+                flex: none;
+                border-radius: 4px;
             }
 
             .title {
@@ -76,13 +87,16 @@ export default class ExamplesDialog extends Overlay {
 
     protected content(): TemplateResult {
         return html`
-            <p>Replace the script editor's contents with a starter script.</p>
+            <p>Choose a script to load in the editor. Run it on a blank canvas to match the preview.</p>
             <ul>
                 ${examples.map((example) => html`
                     <li>
                         <button type="button" class="example" @click=${() => this.choose(example)}>
-                            <div class="title">${example.title}</div>
-                            <div class="desc">${example.description}</div>
+                            <img src="/media/images/examples/${example.preview}.webp" width="200" height="152" alt="">
+                            <div>
+                                <div class="title">${example.title}</div>
+                                <div class="desc">${example.description}</div>
+                            </div>
                         </button>
                     </li>
                 `)}

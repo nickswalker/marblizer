@@ -11,10 +11,10 @@ export default class WavyLineTine implements Operation, Displacement {
     readonly spacing: number;
     readonly alpha: number = 30.0;
     readonly lambda: number = 32;
-    readonly amplitude: number = 10;
-    readonly phase: number = 0.0;
+    readonly amplitude: number;
+    readonly phase: number;
     readonly angle: number;
-    readonly wavelength: number = 400.0;
+    readonly wavelength: number;
     // Unit drag direction, used only to localize the effect (see `reach`);
     // the wave itself oscillates along `line`, perpendicular to this.
     readonly normal: Vec2;
@@ -27,7 +27,8 @@ export default class WavyLineTine implements Operation, Displacement {
     readonly deposit: InkDeposit | null = null;
     readonly newBaseColor: Color | null = null;
 
-    constructor(origin: Vec2, direction: Vec2, numTines: number, spacing: number, reach: number = 4000) {
+    constructor(origin: Vec2, direction: Vec2, numTines: number, spacing: number, reach: number = 4000,
+                wave: {wavelength?: number; amplitude?: number; phase?: number} = {}) {
         const strength = direction.length();
         this.line = direction.norm().perp();
         this.normal = direction.norm();
@@ -35,7 +36,9 @@ export default class WavyLineTine implements Operation, Displacement {
         this.numTines = numTines;
         this.spacing = spacing;
         this.angle = this.line.angle();
-        this.amplitude += strength / 10.0;
+        this.amplitude = wave.amplitude ?? (10 + strength / 10);
+        this.wavelength = wave.wavelength ?? 400;
+        this.phase = wave.phase ?? 0;
         this.reach = reach;
         this.dragLength = strength;
     }

@@ -69,6 +69,81 @@ test("help dialog renders fully and keeps its close button visible while scrolli
     await expect(dialog.locator(".pane")).toBeHidden();
 });
 
+async function runScript(page, source) {
+    await page.locator(".show-script-editor").click();
+    await page.locator('input[type="file"]').setInputFiles({
+        name: "example.js", mimeType: "text/javascript", buffer: Buffer.from(source),
+    });
+    await expect(page.locator(".cm-content")).toContainText(source.trim().split("\n")[0]);
+    await page.locator(".run-button").click();
+}
+
+test("sample the edge and restore a scatter as one undo step", async ({page}) => {
+    await runScript(page, `const edge = new Vec2(this.canvasWidth - 0.1, this.canvasHeight - 0.1);
+const [color, outside] = await this.colorsAt([edge, new Vec2(-1, 0)]);
+if (!color || color.a !== 1 || outside !== null) throw Error("Sampling failed");
+return [new ScatterOperation([
+    {center: new Vec2(100, 100), radius: 10, color: this.foregroundColor},
+    {center: new Vec2(200, 200), radius: 10, color}
+])];`);
+    await expectHistory(page, 1);
+    await page.reload();
+    await runScript(page, `const scatter = this.history.pop();
+const actual = await this.colorAt(new Vec2(100, 100));
+if (!(scatter instanceof ScatterOperation) || scatter.drops.length !== 2 ||
+    actual.toHexString() !== scatter.drops[0].color.toHexString()) throw Error("Restore failed");
+return [new ChangeBaseColorOperation(actual)];`);
+    await expectHistory(page, 2);
+    await page.locator(".undo").click();
+    await page.locator(".undo").click();
+    await expectHistory(page, 0);
+});
+
+test("reject an invalid batch before committing any of it", async ({page}) => {
+    await page.mouse.click(300, 300);
+    await expectHistory(page, 1);
+    const alert = page.waitForEvent("dialog").then(async dialog => {
+        await dialog.accept();
+        return dialog.message();
+    });
+    await runScript(page, `return [new ChangeBaseColorOperation(this.foregroundColor),
+    new InkDropOperation(new Vec2(5, 10), -1, this.foregroundColor)];`);
+    expect(await alert).toContain("index 1");
+    await expectHistory(page, 1);
+});
+
+test("preview and load a comb pattern from the example picker", async ({page}) => {
+    await page.locator(".show-script-editor").click();
+    await page.locator(".examples-button").click();
+    const previews = page.locator(".example img");
+    await expect(previews).toHaveCount(9);
+    await expect.poll(() => previews.evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
+    await page.locator(".example").filter({hasText: "Nonpareil"}).click();
+    await expect(page.locator(".cm-content")).toContainText("Nonpareil study");
+    await expectHistory(page, 0);
+});
+
+test("custom wave settings survive draft replay", async ({page}) => {
+    await runScript(page, `const wave = {wavelength: 28, amplitude: -6, phase: Math.PI/2};
+return [
+    new InkDropOperation(new Vec2(300, 300), 70, this.foregroundColor),
+    new WavyLineTine(Vec2.zero(), new Vec2(900, 0), 1, 1, 4000, wave)
+];`);
+    await expectHistory(page, 2);
+    // Firefox can dispatch a final pointerout when the editor closes.
+    await page.mouse.move(550, 300);
+    await expect.poll(async () => {
+        await preview(page);
+        return page.locator(".marbling-ink-preview-overlay").evaluate(canvas =>
+            canvas.getContext("2d").getImageData(300, 300, 1, 1).data[3]);
+    }).toBe(255);
+    const rippled = await preview(page);
+    await page.reload();
+    expect(await preview(page)).toBe(rippled);
+    await page.locator(".undo").click();
+    expect(await preview(page)).not.toBe(rippled);
+});
+
 test("nested dialogs dismiss one at a time and keep shortcuts off the canvas", async ({page}) => {
     await page.mouse.click(300, 300);
     await expectHistory(page, 1);

@@ -17,7 +17,7 @@ type SavedOperation =
     | { t: "drop"; p: Point; r: number; c: string; d: boolean }
     | { t: "scatter"; drops: Array<{p: Point; r: number; c: string}> }
     | { t: "line"; o: Point; v: Point; n: number; s: number; rc: number }
-    | { t: "wavy"; o: Point; v: Point; n: number; s: number; rc: number }
+    | { t: "wavy"; o: Point; v: Point; n: number; s: number; rc: number; wave?: {amplitude: number; wavelength: number; phase: number} }
     | { t: "circle"; o: Point; r: number; n: number; s: number; cc: boolean }
     | { t: "vortex"; o: Point; r: number; cc: boolean }
     | { t: "base"; c: string };
@@ -62,7 +62,7 @@ function serializeOperation(operation: Operation): SavedOperation | null {
         return {
             t: "line",
             o: point(operation.origin),
-            v: point(operation.line.scale((operation.alpha - 30.0) * 10.0)),
+            v: point(operation.line.scale(operation.dragLength)),
             n: operation.numTines,
             s: operation.spacing,
             rc: operation.reach,
@@ -73,7 +73,8 @@ function serializeOperation(operation: Operation): SavedOperation | null {
         return {
             t: "wavy",
             o: point(operation.origin),
-            v: point(operation.line.perp().scale(-1 * (operation.amplitude - 10.0) * 10.0)),
+            v: point(operation.normal.scale(operation.dragLength)),
+            wave: {amplitude: operation.amplitude, wavelength: operation.wavelength, phase: operation.phase},
             n: operation.numTines,
             s: operation.spacing,
             rc: operation.reach,
@@ -125,7 +126,7 @@ function reviveOperation(operation: SavedOperation): Operation | null {
         case "line":
             return new LineTine(vec(operation.o), vec(operation.v), operation.n, operation.s, operation.rc);
         case "wavy":
-            return new WavyLineTine(vec(operation.o), vec(operation.v), operation.n, operation.s, operation.rc);
+            return new WavyLineTine(vec(operation.o), vec(operation.v), operation.n, operation.s, operation.rc, operation.wave);
         case "circle":
             return new CircularLineTine(vec(operation.o), operation.r, operation.n, operation.s, operation.cc);
         case "vortex":
