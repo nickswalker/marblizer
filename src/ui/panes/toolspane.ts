@@ -47,7 +47,7 @@ export default class ToolsPane {
             const button = this.toolToButtonMapping[key];
             button.setAttribute("aria-pressed", String(Number(key) === this._currentTool));
             button.onclick = this.toolClicked.bind(this);
-            this.annotateTooltip(button, Number(key));
+            this.annotateTooltip(button, toolHints[Number(key) as Tool], toolKeys[key]);
         }
         window.addEventListener("resize", this.hideTip);
         container.closest("#toolbar-layout")!.addEventListener("scroll", this.hideTip, true);
@@ -66,26 +66,27 @@ export default class ToolsPane {
         this.visibleTip = undefined;
     };
 
-    private annotateTooltip(button: HTMLElement, tool: Tool) {
-        const key = toolKeys[tool].toUpperCase();
+    annotateTooltip(button: HTMLElement, description: string, shortcut?: string) {
         const label = button.title;
         button.removeAttribute("title");
         button.setAttribute("aria-label", label);
-        button.setAttribute("aria-keyshortcuts", key);
-        const badge = document.createElement("kbd");
-        badge.textContent = key;
-        badge.setAttribute("aria-hidden", "true");
-        button.append(badge);
-
         const tip = document.createElement("div");
-        tip.id = "tool-tip-" + tool;
+        tip.id = "tool-tip-" + label.toLowerCase().replace(/ +/g, "-");
         tip.className = "tool-tip";
         tip.hidden = true;
         tip.setAttribute("role", "tooltip");
         const heading = document.createElement("strong");
         heading.textContent = label;
-        heading.append(badge.cloneNode(true));
-        tip.append(heading, toolHints[tool]);
+        if (shortcut) {
+            const key = shortcut.toUpperCase();
+            button.setAttribute("aria-keyshortcuts", key);
+            const badge = document.createElement("kbd");
+            badge.textContent = key;
+            badge.setAttribute("aria-hidden", "true");
+            button.append(badge);
+            heading.append(badge.cloneNode(true));
+        }
+        tip.append(heading, description);
         document.body.append(tip);
         button.setAttribute("aria-describedby", tip.id);
 

@@ -1,3 +1,4 @@
+import {ebruSets} from "../../models/pigments.js";
 import {css, html, TemplateResult} from "lit";
 import Overlay from "./overlay.js";
 import {colorSets} from "../../models/color.js";
@@ -75,7 +76,7 @@ const globals: ApiSection[] = [
     {
         title: "ChangeBaseColorOperation",
         entries: [
-            {signature: "new ChangeBaseColorOperation(color)", description: "Changes the background/base color of the composition to color."},
+            {signature: "new ChangeBaseColorOperation(color)", description: "Sets the paper color beneath the ink."},
         ],
     },
 ];
@@ -85,7 +86,7 @@ const context: ApiSection = {
     entries: [
         {signature: "this.canvasWidth, this.canvasHeight", description: "The current canvas size in CSS pixels."},
         {signature: "this.history", description: "A shallow copy of the history at the start of the run, oldest first. Treat the operations as read-only. Use instanceof to filter by operation type."},
-        {signature: "this.foregroundColor, this.backgroundColor", description: "The Colors currently selected in the foreground/background swatches."},
+        {signature: "this.foregroundColor, this.backgroundColor", description: "The colors selected in the Ink and Paper swatches, respectively."},
         {signature: "await this.colorAt(point)", description: "Samples the committed canvas before this script’s operations are applied. Returns a Color at a Vec2 point, or null if it's outside the canvas."},
         {signature: "await this.colorsAt(points)", description: "Reads back the rendered Color at each point in an array of Vec2s in a single round trip, useful for sampling a region."},
     ],
@@ -194,6 +195,7 @@ export default class ApiDocsDialog extends Overlay {
                                 <span class="swatch" style="background-color: ${c.toRGBString()}"></span>
                             `)}
                         </div>
+                        <span>${ebruSets[i-4]?.name ?? ""}</span>
                     </div>
                 `)}
             </div>

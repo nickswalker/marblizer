@@ -199,8 +199,10 @@ export default class HelpDialog extends Overlay {
 
             <h2>Color</h2>
             <p>
-                The two swatches next to the tools set the foreground and
-                background ink. Recently used colors collect just beneath them.
+                Choose Ink with the circle to set the color of your next drops.
+                Choose Paper with the folded sheet to change the color beneath
+                the ink. Paper changes can be undone. The five small swatches
+                select recent ink colors.
             </p>
 
             <h2><marbling-icon name="code"></marbling-icon> Scripting</h2>
@@ -208,6 +210,13 @@ export default class HelpDialog extends Overlay {
                 Open the script editor to drive operations with a small
                 JavaScript API, then share a composition as a URL straight from
                 the editor.
+            </p>
+
+            <h2>Palettes</h2>
+            <p>
+                Open the palette button beside the swatches to choose a set or
+                a single ink or paper color. Select Ebru paper or Ebru water
+                before choosing a set to use its matching paper color.
             </p>
 
             <h2>Saving</h2>

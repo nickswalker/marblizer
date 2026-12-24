@@ -1,3 +1,4 @@
+import PaletteDialog from "../components/palette-dialog.js";
 import type {Palette} from "../../composition_storage.js";
 import {MarblingRendererDelegate} from "../ui.js";
 import {default as Color, colorSets} from "../../models/color.js";
@@ -14,6 +15,9 @@ export default class ColorPane {
 
     constructor(container: HTMLElement) {
         this.container = container;
+        const palettes = new PaletteDialog();
+        document.body.appendChild(palettes);
+        container.querySelector("button.palettes")!.addEventListener("click", () => palettes.present(this));
         this.foregroundPicker = <HTMLInputElement>container.querySelector(".foreground")!;
         this.backgroundPicker = <HTMLInputElement>container.querySelector(".background")!;
         this.foregroundPicker.addEventListener("change", this.foregroundChanged.bind(this));
@@ -28,6 +32,18 @@ export default class ColorPane {
 
         this.recentColors = colorSets[0].slice(0, this.swatches.length);
         this.renderRecentColors();
+    }
+
+    choosePalette(colors: string[], ground?: string) {
+        this.palette = {foreground: colors[0], recent: colors, background: this.backgroundPicker.value};
+        if (ground) this.chooseColor(ground, true);
+        else this.onPaletteChange();
+    }
+
+    chooseColor(hex: string, background: boolean) {
+        const picker = background ? this.backgroundPicker : this.foregroundPicker;
+        picker.value = hex;
+        picker.dispatchEvent(new Event("change"));
     }
 
     get palette(): Palette {

@@ -32,6 +32,16 @@ Bouquet, Stones / Agate and Fancy / Fantasy take their palettes and shapes from
 [University of Minnesota Libraries’ marbled endpapers](https://libnews.umn.edu/2017/12/hidden-beauty-ordinary-books-part-2/).
 Try changing `teeth` in Bouquet or `seed` in either thrown pattern.
 
+## Colors
+
+The **Ink** circle sets the color for your next drops. The folded **Paper**
+swatch changes the color beneath the ink. Undo reverses a paper change.
+
+Open the palette button to try eight five-color sets and 26 named colors.
+Choose **Keep current** to preserve your paper color, or select **Ebru paper**
+or **Ebru water** before choosing a set. You can also use any individual
+color for ink or paper. Gall water is an opaque swatch here.
+
 ## Save and export
 
 The folder button opens **Save & export**. Save a `.marblizer.json` project

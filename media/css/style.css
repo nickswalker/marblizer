@@ -112,7 +112,7 @@ TOOL PANE
 #marbling-tools {
     flex-direction: column;
     right: var(--space-md);
-    width: 60px;
+    width: 44px;
     max-height: calc(100dvh - 40px);
     overflow-y: auto;
     anchor-name: --toolbar;
@@ -135,10 +135,14 @@ TOOL PANE
     left: var(--space-md);
 }
 
-#options button, #history button {
+#options button {
     flex: none;
     height: 38px;
     width: 38px;
+}
+
+#history button, #colors .palettes {
+    height: 44px;
 }
 
 #options .group-start {
@@ -253,36 +257,60 @@ COLORS
 }
 
 #color-inputs {
-    position: relative;
-    width: 60px;
-    height: 60px;
-    margin-bottom: var(--space-md);
-    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--space-sm);
 }
 
 #color-inputs input {
-    width: 35px;
-    height: 35px;
+    display: block;
+    appearance: none;
+    width: 44px;
+    height: 44px;
     box-sizing: border-box;
-    display: inline-block;
-    margin: 3px;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    background: none;
+    margin: 0;
+    padding: 5px;
+    border: none;
+    border-radius: var(--radius);
+    background: transparent;
     cursor: pointer;
+    --swatch-border: 1px solid rgb(255 255 255 / 55%);
 }
 
-input.foreground {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 1;
+#color-inputs input:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
 }
 
-input.background {
+@media (hover: hover) {
+    #color-inputs input:hover {
+        background: var(--color-button-hover-bg);
+    }
+}
+
+#color-inputs .foreground {
+    --swatch-radius: 50%;
+}
+
+#color-inputs .background {
+    padding: 6px 9px;
+    --swatch-shape: polygon(0 0, 18px 0, 100% 8px, 100% 100%, 0 100%);
+}
+
+.paper-swatch {
+    position: relative;
+}
+
+.paper-swatch::after {
+    content: "";
     position: absolute;
-    bottom: 0;
-    right: 0;
+    top: 6px;
+    right: 9px;
+    width: 8px;
+    height: 8px;
+    clip-path: polygon(0 0, 100% 100%, 0 100%);
+    background: linear-gradient(45deg, #aaa, white);
+    pointer-events: none;
 }
 
 #color-inputs input::-webkit-color-swatch-wrapper {
@@ -290,11 +318,25 @@ input.background {
 }
 
 #color-inputs input::-webkit-color-swatch {
-    border: 0;
+    border: var(--swatch-border);
+    border-radius: var(--swatch-radius, 2px);
+    clip-path: var(--swatch-shape, none);
 }
 
 #color-inputs input::-moz-color-swatch {
-    border: 0;
+    border: var(--swatch-border);
+    border-radius: var(--swatch-radius, 2px);
+    clip-path: var(--swatch-shape, none);
+}
+
+@media (width > 700px) and (height < 650px) {
+    #marbling-tools hr {
+        margin-block: var(--space-xs);
+    }
+
+    #color-inputs {
+        margin-bottom: var(--space-xs);
+    }
 }
 
 /* Five swatches in two full rows: two on top, three below. */
@@ -636,29 +678,8 @@ NARROW / PORTRAIT LAYOUT
     }
 
     #color-inputs {
-        width: 64px;
-        height: 32px;
+        flex-direction: row;
         margin-bottom: 0;
-    }
-
-    #color-inputs input {
-        width: 32px;
-        height: 32px;
-        margin: 0;
-    }
-
-    input.foreground {
-        top: 0;
-        left: 0;
-        bottom: auto;
-        right: auto;
-    }
-
-    input.background {
-        top: 0;
-        left: 32px;
-        bottom: auto;
-        right: auto;
     }
 
     #marbling-tools #recent-colors {

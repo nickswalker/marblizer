@@ -85,6 +85,8 @@ export default class MarblingUI implements MarblingUIDelegate {
         this.toolbarPanels = [optionsContainer, ...optionsContainer.querySelectorAll<HTMLElement>(".marbling-pane")];
         this.toolsPane = new ToolsPane(toolsContainer);
         this.colorPane = new ColorPane(colorContainer);
+        this.toolsPane.annotateTooltip(this.colorPane.foregroundPicker, "Choose the color for your next drops of ink.");
+        this.toolsPane.annotateTooltip(this.colorPane.backgroundPicker, "Change the paper beneath your ink. You can undo this change.");
         this.controlsPane = new ControlsPane(optionsContainer);
         this.controlsPane.uiDelegate = this;
         new ParameterStepperPane(parametersContainer, this.toolsPane.toolParameters, this.toolsPane);

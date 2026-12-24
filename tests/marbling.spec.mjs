@@ -232,6 +232,43 @@ async function downloadFile(page, name) {
     return readFile(await download.path());
 }
 
+test("project restores Ottoman colors and editable history after rejecting a bad file", async ({page}) => {
+    await page.locator(".palettes").click();
+    await page.getByLabel("Paper color").selectOption("paper");
+    await page.getByRole("button", {name: "Ottoman"}).click();
+    await page.mouse.click(400, 400);
+    await expectHistory(page, 2);
+    await page.locator(".files").click();
+    const buffer = await downloadFile(page, "Save project");
+    const project = JSON.parse(buffer);
+    expect(project.canvas).toEqual([1000, 800]);
+    expect(project.palette.recent).toEqual(["#2b3b5e","#9e2134","#e7b43b","#6e7c56","#f6f2e8"]);
+    expect(project.operations[0].c).toBe(project.palette.background);
+    await page.keyboard.press("Escape");
+    await page.mouse.click(500, 400);
+    await expectHistory(page, 3);
+    await page.locator(".files").click();
+    const input = page.locator('marbling-file-dialog input[type=file]');
+    const file = {name: "painting.marblizer.json", mimeType: "application/json", buffer};
+    project.operations[1].r = -1;
+    await input.setInputFiles({...file, buffer: Buffer.from(JSON.stringify(project))});
+    await expect(page.getByRole("alert")).toContainText("Could not open");
+    await expectHistory(page, 3);
+    page.once("dialog", d => d.accept());
+    await input.setInputFiles(file);
+    await expectHistory(page, 2);
+    await page.reload();
+    await page.locator(".files").click();
+    expect(JSON.parse(await downloadFile(page, "Save project"))).toEqual(JSON.parse(buffer));
+    await page.keyboard.press("Escape");
+    await page.locator(".undo").click();
+    await expectHistory(page, 1);
+    await page.locator(".undo").click();
+    await expect(page.locator("#colors .background")).toHaveValue("#dcd2d2");
+    await page.locator(".redo").click();
+    await expect(page.locator("#colors .background")).toHaveValue("#f2ead8");
+});
+
 test("transparent custom PNG and compressed vector download", async ({page}) => {
     await page.mouse.click(500, 400);
     await page.locator(".files").click();
@@ -324,4 +361,37 @@ test.describe("tablet toolbars", () => {
         await strip.locator(".files").tap();
         await expect(page.getByRole("button",{name:"Save project"})).toBeVisible();
     });
+});
+
+test("Ink and Paper keep equal toolbar insets and distinct undo behavior", async ({page}) => {
+    await page.setViewportSize({width: 1024, height: 640});
+    const bar = page.locator("#marbling-tools");
+    const bounds = await bar.boundingBox();
+    expect(bounds.width).toBe(60);
+    const first = await bar.locator(".drop-tool").boundingBox();
+    const last = await bar.locator(".redo").boundingBox();
+    expect([first.x - bounds.x, first.y - bounds.y,
+        bounds.x + bounds.width - first.x - first.width,
+        bounds.y + bounds.height - last.y - last.height]).toEqual([8,8,8,8]);
+
+    const ink = page.getByLabel("Ink", {exact:true});
+    const paper = page.getByLabel("Paper", {exact:true});
+    await ink.hover();
+    await expect(page.getByRole("tooltip")).toContainText("next drops");
+    await ink.fill("#008877");
+    await expectHistory(page, 0);
+    await paper.hover();
+    await expect(page.getByRole("tooltip")).toContainText("undo");
+    await paper.fill("#ffffee");
+    await expectHistory(page, 1);
+    await bar.locator(".undo").click();
+    await expect(paper).toHaveValue("#dcd2d2");
+    await expect(ink).toHaveValue("#008877");
+
+    await page.setViewportSize({width: 375, height: 700});
+    await paper.scrollIntoViewIfNeeded();
+    for (const picker of [ink, paper]) {
+        const box = await picker.boundingBox();
+        expect([box.width, box.height]).toEqual([44,44]);
+    }
 });

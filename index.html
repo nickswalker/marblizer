@@ -71,8 +71,10 @@
         <hr class="tools-divider divider-colors">
         <div id="colors">
             <div id="color-inputs">
-                <input type="color" class="color-picker foreground" value="#891920" title="Foreground color">
-                <input type="color" class="color-picker background" value="#DCD2D2" title="Background color">
+                <input type="color" class="color-picker foreground" value="#891920" title="Ink">
+                <span class="paper-swatch">
+                    <input type="color" class="color-picker background" value="#DCD2D2" title="Paper">
+                </span>
             </div>
             <div class="button-section" id="recent-colors">
                 <button type="button" class="swatch-0" title="Recent color"></button>
@@ -80,6 +82,9 @@
                 <button type="button" class="swatch-2" title="Recent color"></button>
                 <button type="button" class="swatch-3" title="Recent color"></button>
                 <button type="button" class="swatch-4" title="Recent color"></button>
+            </div>
+            <div class="button-section">
+                <button type="button" class="palettes tool" title="Colors and palettes" aria-haspopup="dialog"><marbling-icon name="palette"></marbling-icon></button>
             </div>
         </div>
         <hr class="tools-divider divider-options">
