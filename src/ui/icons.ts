@@ -30,8 +30,8 @@ const icons = {
     "chip": `<rect x="5.5" y="5.5" width="13" height="13" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9 5.5V2.75M15 5.5V2.75M9 21.25V18.5M15 21.25V18.5M5.5 9H2.75M5.5 15H2.75M21.25 9H18.5M21.25 15H18.5"/>`,
 
     // Export
-    "save-vector": `<rect x="10" y="3" width="4" height="4" rx=".5"/><rect x="2.75" y="16.5" width="4" height="4" rx=".5"/><path d="M10 5H3.5M14 5h6.5M10 5.6c-3.4 1.4-5.25 5-5.25 10.9M14 5.6c2.3.95 3.5 2.9 4 5.4"/>${saveArrow}`,
     "save-image": `<path d="M11.5 20.5h-6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v6M3.5 16l3.6-3.6a2 2 0 0 1 2.8 0l3.6 3.6"/><circle cx="14.75" cy="8.5" r="1.5"/>${saveArrow}`,
+    "files": `<path d="M3 18.5V5a1.5 1.5 0 0 1 1.5-1.5h5L12 6h7.5A1.5 1.5 0 0 1 21 7.5V10H6l-3 8.5a1.5 1.5 0 0 0 1.5 2H19l3-10.5h-1"/>`,
 
 
     // Scripting and help

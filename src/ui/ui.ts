@@ -1,4 +1,6 @@
 import {default as ControlsPane, UICommand} from "./panes/controlspane.js";
+import type {Project} from "../composition_storage.js";
+import type FileDialog from "./components/file-dialog.js";
 import Operation, {InkDeposit} from "../operations/color_operations.js";
 import ToolsPane from "./panes/toolspane.js";
 import ColorPane from "./panes/colorpane.js";
@@ -37,7 +39,8 @@ export interface MarblingRendererDelegate extends MarblingRenderer {
 
     redo(): void;
 
-    saveSVG(): void;
+    project(): Project;
+    restore(project: Project): void;
 
     canUndo(): boolean;
 
@@ -52,6 +55,7 @@ export default class MarblingUI implements MarblingUIDelegate {
     toolsPane: ToolsPane;
     colorPane: ColorPane;
     controlsPane: ControlsPane;
+    private fileDialog?: FileDialog;
     private scriptingPane?: ScriptingPane;
     private loadingEditor = false;
     private lastMouseCoord: Vec2 | null = null;
@@ -210,8 +214,8 @@ export default class MarblingUI implements MarblingUIDelegate {
                 trackEvent("download-png");
                 return;
             }
-            case UICommand.SaveSVG: {
-                this._delegate.saveSVG();
+            case UICommand.Files: {
+                void this.openFiles();
                 return;
             }
             case UICommand.Undo: {
@@ -241,6 +245,19 @@ export default class MarblingUI implements MarblingUIDelegate {
             case UICommand.ShowScriptEditor: {
                 void this.openEditor();
             }
+        }
+    }
+
+    private async openFiles() {
+        try {
+            const {default: FileDialog} = await import("./components/file-dialog.js");
+            if (!this.fileDialog) {
+                this.fileDialog = new FileDialog();
+                document.body.appendChild(this.fileDialog);
+            }
+            this.fileDialog.present(this._delegate);
+        } catch (error) {
+            alert(error);
         }
     }
 

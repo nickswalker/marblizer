@@ -1,9 +1,9 @@
+import {resolveBaseColor} from "./renderer/gpu/op_buffer.js";
 import Vec2 from "./models/vector.js";
 import Color from "./models/color.js";
 import Operation from "./operations/color_operations.js";
 import MarblingRenderer from "./renderer/curve_renderer.js";
-import {downloadSVG} from "./renderer/svg_exporter.js";
-import {clearCompositionDraft, saveCompositionDraft} from "./composition_storage.js";
+import {clearCompositionDraft, saveCompositionDraft, Palette, Project} from "./composition_storage.js";
 
 export default class CompositionController implements MarblingRenderer {
     private renderer: MarblingRenderer;
@@ -11,8 +11,11 @@ export default class CompositionController implements MarblingRenderer {
     private redoHistory: Operation[] = [];
     private stateChanged: (added?: Operation[]) => void = () => {};
 
-    constructor(renderer: MarblingRenderer) {
+    private projectSize?: Vec2;
+
+    constructor(renderer: MarblingRenderer, private colors: {palette: Palette; backgroundColor: Color; onPaletteChange: () => void}) {
         this.renderer = renderer;
+        colors.onPaletteChange = () => this.persist();
     }
 
     setRenderer(renderer: MarblingRenderer) {
@@ -32,13 +35,16 @@ export default class CompositionController implements MarblingRenderer {
         this.history.push(...operations);
         this.redoHistory = [];
         this.renderer.applyOperations(operations);
+        this.colors.backgroundColor = resolveBaseColor(operations, this.colors.backgroundColor);
         this.persist();
         this.notifyStateChanged(operations);
     }
 
     reset() {
+        this.projectSize = undefined;
         this.history = [];
         this.redoHistory = [];
+        this.colors.backgroundColor = resolveBaseColor(this.history, new Color(220, 210, 210));
         this.renderer.reset();
         clearCompositionDraft();
         this.notifyStateChanged();
@@ -60,8 +66,12 @@ export default class CompositionController implements MarblingRenderer {
         this.renderer.save();
     }
 
-    saveSVG() {
-        downloadSVG(this.history, new Vec2(window.innerWidth, window.innerHeight));
+    project(): Project {
+        return {
+            size: this.projectSize ?? new Vec2(window.innerWidth, window.innerHeight),
+            operations: this.history.slice(),
+            palette: this.colors.palette,
+        };
     }
 
     undo() {
@@ -94,8 +104,10 @@ export default class CompositionController implements MarblingRenderer {
         return this.redoHistory.length > 0;
     }
 
-    restore(operations: Operation[]) {
-        this.history = [...operations];
+    restore(project: Project) {
+        this.projectSize = project.size;
+        if (project.palette) this.colors.palette = project.palette;
+        this.history = project.operations.slice();
         this.redoHistory = [];
         this.replay();
         this.persist();
@@ -103,6 +115,7 @@ export default class CompositionController implements MarblingRenderer {
     }
 
     private replay() {
+        this.colors.backgroundColor = resolveBaseColor(this.history, new Color(220, 210, 210));
         this.renderer.reset();
         this.renderer.applyOperations(this.history);
     }
@@ -112,7 +125,7 @@ export default class CompositionController implements MarblingRenderer {
             clearCompositionDraft();
             return;
         }
-        saveCompositionDraft(this.history, new Vec2(window.innerWidth, window.innerHeight));
+        saveCompositionDraft(this.project());
     }
 
     private notifyStateChanged(added?: Operation[]) {

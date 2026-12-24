@@ -32,6 +32,26 @@ Bouquet, Stones / Agate and Fancy / Fantasy take their palettes and shapes from
 [University of Minnesota Libraries’ marbled endpapers](https://libnews.umn.edu/2017/12/hidden-beauty-ordinary-books-part-2/).
 Try changing `teeth` in Bouquet or `seed` in either thrown pattern.
 
+## Save and export
+
+The folder button opens **Save & export**. Save a `.marblizer.json` project
+to reopen the drawing with its original canvas dimensions, swatches and
+undo history. Projects contain drawing operations. Save script source
+separately in the editor.
+
+For a quick snapshot use **Quick PNG**. For a larger image, select a format
+and size in **Save & export**, then choose **Prepare** and **Download**.
+Marblizer replays the drawing at the target resolution. Large jobs can take
+longer without WebGPU and can be cancelled during preparation.
+
+- **PNG and JPEG** support 4× sampling, paper fibers and pigment grain.
+  Choose A4, A3 or US Letter for 300 dpi, then fit the whole canvas or crop
+  to fill the sheet. PNG also supports transparency.
+- **SVG and SVGZ** preserve editable paths and support transparency. Use
+  compact curves for smaller files or all points for maximum detail.
+  SVGZ is a gzip-compressed SVG. The preview shows the framing using a
+  raster rendering, so fine details may differ from the exported paths.
+
 ## Scripting API
 
 Scripts can use `await` to sample the existing drawing before returning new ink.

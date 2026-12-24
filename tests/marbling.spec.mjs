@@ -1,3 +1,5 @@
+import {readFile} from "node:fs/promises";
+import {gunzipSync} from "node:zlib";
 import {test, expect} from "@playwright/test";
 
 test.beforeEach(async ({page}) => {
@@ -222,6 +224,40 @@ test.describe("touch controls", () => {
     });
 });
 
+async function downloadFile(page, name) {
+    const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", {name, exact: true}).click(),
+    ]);
+    return readFile(await download.path());
+}
+
+test("transparent custom PNG and compressed vector download", async ({page}) => {
+    await page.mouse.click(500, 400);
+    await page.locator(".files").click();
+    await page.getByRole("combobox", {name: "Size"}).selectOption("custom");
+    await page.getByLabel("width", {exact:true}).fill("600");
+    await page.getByLabel("Transparent background").check();
+    await page.getByRole("button", {name:"Prepare PNG"}).click();
+    const png = await downloadFile(page, "Download PNG");
+    expect(await page.evaluate(async data => {
+        const img = new Image();
+        img.src = "data:image/png;base64," + data;
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        return [img.width, img.height, ...[0,300].map(x => ctx.getImageData(x,240,1,1).data[3])];
+    }, png.toString("base64"))).toEqual([600,480,0,255]);
+    await page.getByLabel("Format").selectOption("svgz");
+    await page.getByRole("button", {name:"Prepare SVGZ"}).click();
+    const xml = gunzipSync(await downloadFile(page, "Download SVGZ")).toString();
+    expect(xml).toContain("<path");
+    expect(xml).not.toContain("NaN");
+});
+
 test("tool hints follow hover, focus and keyboard selection", async ({page}) => {
     const tool = page.getByRole("button", {name: "Wavy tine", exact: true});
     const tip = page.getByRole("tooltip");
@@ -265,11 +301,11 @@ test("floating desktop controls fit a laptop and both cancel drags", async ({pag
     await expectHistory(page,1);
     await drawing.locator(".undo").click();
     await expectHistory(page,0);
-    await actions.locator(".help").focus();
+    await actions.locator(".files").focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator("marbling-help-dialog .pane")).toBeVisible();
+    await expect(page.getByRole("button",{name:"Save project"})).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(actions.locator(".help")).toBeFocused();
+    await expect(actions.locator(".files")).toBeFocused();
 });
 
 test.describe("tablet toolbars", () => {
@@ -285,7 +321,7 @@ test.describe("tablet toolbars", () => {
         await page.setViewportSize({width:375,height:660});
         const strip = page.locator("#toolbar-layout");
         await expect(strip).toBeInViewport({ratio:1});
-        await strip.locator(".help").tap();
-        await expect(page.locator("marbling-help-dialog .pane")).toBeVisible();
+        await strip.locator(".files").tap();
+        await expect(page.getByRole("button",{name:"Save project"})).toBeVisible();
     });
 });

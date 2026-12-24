@@ -39,7 +39,7 @@ addEventListener('DOMContentLoaded', async function () {
     }
 
     let active: Renderer = gpu != null ? gpu : vector;
-    const composition = new CompositionController(active);
+    const composition = new CompositionController(active, ui.colorPane);
     composition.onStateChanged((added) => {
         ui.syncHistoryControls();
         ui.inkPreviewOverlay.resync(composition.getHistory(), added);
@@ -127,7 +127,7 @@ addEventListener('DOMContentLoaded', async function () {
         if (gc?.count) gc.count({ path: "marblizer.shared-script-load", event: true });
     } else if (parameter == null) {
         const draft = loadCompositionDraft();
-        if (draft != null && draft.length > 0) {
+        if (draft != null && draft.operations.length > 0) {
             composition.restore(draft);
         }
     }

@@ -212,8 +212,11 @@ export default class HelpDialog extends Overlay {
 
             <h2>Saving</h2>
             <p>
-                Save a PNG for a raster image, or save an SVG for editable vector
-                paths generated from the current marbling operations.
+                Quick PNG downloads the current image. The folder button opens
+                Save &amp; export. Save a project to keep editing later, or open
+                a .marblizer.json file to restore its colors and drawing history.
+                Export a PNG or JPEG for printing, or an SVG for editable paths.
+                Paper and pigment finishes apply only to raster exports.
             </p>
 
             <h2>Rendering backend</h2>

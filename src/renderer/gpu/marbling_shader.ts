@@ -172,7 +172,7 @@ fn colorAt(samplePoint: vec2<f32>) -> vec4<f32> {
     let uv = (p * u.dpr) / u.resolution;
     return textureSampleLevel(checkpointTexture, checkpointSampler, uv, 0.0);
   }
-  return vec4<f32>(u.baseColor.rgb, 1.0);
+  return u.baseColor;
 }
 
 fn colorDelta(a: vec4<f32>, b: vec4<f32>) -> f32 {

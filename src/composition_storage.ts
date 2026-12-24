@@ -22,7 +22,21 @@ type SavedOperation =
     | { t: "vortex"; o: Point; r: number; cc: boolean }
     | { t: "base"; c: string };
 
+export interface Palette {
+    foreground: string;
+    background: string;
+    recent: string[];
+}
+
+export interface Project {
+    operations: Operation[];
+    size: Vec2;
+    palette?: Palette;
+}
+
 interface SavedComposition {
+    app?: "marblizer";
+    palette?: Palette;
     version: number;
     canvas: Point;
     operations: SavedOperation[];
@@ -33,6 +47,9 @@ function point(vec: Vec2): Point {
 }
 
 function vec(point: Point): Vec2 {
+    if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)) {
+        throw new Error("Invalid coordinates.");
+    }
     return new Vec2(point[0], point[1]);
 }
 
@@ -138,51 +155,103 @@ function reviveOperation(operation: SavedOperation): Operation | null {
     }
 }
 
-export function saveCompositionDraft(operations: Operation[], canvasSize: Vec2) {
-    const serialized = operations.map(serializeOperation);
-    if (serialized.some((operation) => operation == null)) {
-        return;
+export function serializeProject(project: Project): string {
+    const operations = project.operations.map(serializeOperation);
+    if (operations.some(op => op == null)) throw new Error("Unsupported operation.");
+    const data: SavedComposition = {
+        app: "marblizer", version: VERSION, canvas: point(project.size),
+        palette: project.palette, operations: operations as SavedOperation[],
+    };
+    return JSON.stringify(data);
+}
+
+function validateColor(hex: string) {
+    if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) throw new Error("Invalid project color.");
+}
+
+// The same format serves local drafts and downloaded projects. Validate
+// external data before allocating any geometry or replacing the live drawing.
+export function parseProject(raw: string, draft = false): Project {
+    const data: SavedComposition = JSON.parse(raw);
+    if (!data || (data.app !== "marblizer" && !(draft && data.app === undefined)) ||
+        data.version !== VERSION || !Array.isArray(data.operations)) {
+        throw new Error("Expected a Marblizer project (version 1).");
+    }
+    const size = vec(data.canvas);
+    if (!data.canvas.every(n => Number.isSafeInteger(n) && n > 0)) throw new Error("Invalid canvas size.");
+    const {palette} = data;
+    if (palette !== undefined) {
+        if (!palette || !Array.isArray(palette.recent) || palette.recent.length !== 5) {
+            throw new Error("Invalid project palette.");
+        }
+        [palette.foreground, palette.background, ...palette.recent].forEach(validateColor);
     }
 
-    const composition: SavedComposition = {
-        version: VERSION,
-        canvas: point(canvasSize),
-        operations: <SavedOperation[]>serialized,
-    };
+    let perimeter = 0;
+    let count = 0;
+    const invalid = () => { throw new Error("Invalid drawing operation."); };
+    function deposit(drop: {p: Point; r: number; c: string}) {
+        validateColor(drop.c);
+        if (!Number.isFinite(drop.r) || drop.r <= 0) invalid();
+        perimeter += drop.r;
+        count++;
+    }
+    const operations = data.operations.map(item => {
+        if (!item || typeof item !== "object") invalid();
+        if ((item.t === "line" || item.t === "wavy" || item.t === "circle") && (!Number.isSafeInteger(item.n) || item.n < 0 || !Number.isFinite(item.s) || item.s <= 0)) invalid();
+        switch (item.t) {
+            case "scatter":
+                if (!Array.isArray(item.drops)) invalid();
+                item.drops.forEach(deposit);
+                break;
+            case "drop":
+                if (typeof item.d !== "boolean") invalid();
+                deposit(item);
+                break;
+            case "base":
+                validateColor(item.c);
+                break;
+            case "line":
+            case "wavy":
+                if (!(item.s > 0) || !Number.isFinite(vec(item.v).length()) || !vec(item.v).length() ||
+                    (item.rc !== undefined && !(Number.isFinite(item.rc) && item.rc > 0))) invalid();
+                if (item.t === "wavy" && item.wave !== undefined) {
+                    const {wavelength, amplitude, phase} = item.wave;
+                    if (![wavelength, amplitude, phase].every(Number.isFinite) || wavelength <= 0) invalid();
+                }
+                break;
+            case "circle":
+            case "vortex":
+                if (typeof item.cc !== "boolean" || !Number.isFinite(item.r) || item.r < 0 ||
+                    (item.t === "vortex" && !item.r)) invalid();
+                break;
+            default: invalid();
+        }
+        const op = reviveOperation(item);
+        if (!op) throw new Error("Unknown operation.");
+        // The vector renderer samples roughly 126 vertices per pixel of radius.
+        if (!draft && (perimeter > 50000 || count > 50000 || data.operations.length > 50000)) {
+            throw new Error("This project is too large for safe vector replay.");
+        }
+        return op;
+    });
+    return {size, operations, palette};
+}
 
+export function saveCompositionDraft(project: Project) {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(composition));
+        localStorage.setItem(STORAGE_KEY, serializeProject(project));
     } catch (e) {
         console.warn("Unable to save marbling draft.", e);
     }
 }
 
-export function loadCompositionDraft(): Operation[] | null {
-    let raw: string | null;
+export function loadCompositionDraft(): Project | null {
     try {
-        raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw == null ? null : parseProject(raw, true);
     } catch (e) {
         console.warn("Unable to load marbling draft.", e);
-        return null;
-    }
-
-    if (raw == null) {
-        return null;
-    }
-
-    try {
-        const composition = <SavedComposition>JSON.parse(raw);
-        if (composition.version !== VERSION || !Array.isArray(composition.operations)) {
-            return null;
-        }
-
-        const operations = composition.operations.map(reviveOperation);
-        if (operations.some((operation) => operation == null)) {
-            return null;
-        }
-        return <Operation[]>operations;
-    } catch (e) {
-        console.warn("Unable to parse marbling draft.", e);
         return null;
     }
 }

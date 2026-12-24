@@ -1,3 +1,4 @@
+import type {Palette} from "../../composition_storage.js";
 import {MarblingRendererDelegate} from "../ui.js";
 import {default as Color, colorSets} from "../../models/color.js";
 import {ChangeBaseColorOperation} from "../../operations/color_operations.js";
@@ -8,6 +9,7 @@ export default class ColorPane {
     backgroundPicker: HTMLInputElement;
     swatches: Array<HTMLElement> = [];
     delegate!: MarblingRendererDelegate;
+    onPaletteChange = () => {};
     private recentColors: Color[] = [];
 
     constructor(container: HTMLElement) {
@@ -26,12 +28,26 @@ export default class ColorPane {
 
         this.recentColors = colorSets[0].slice(0, this.swatches.length);
         this.renderRecentColors();
+    }
 
+    get palette(): Palette {
+        return {foreground: this.foregroundPicker.value, background: this.backgroundPicker.value,
+            recent: this.recentColors.map(color => color.toHexString())};
+    }
 
+    set palette(value: Palette) {
+        this.foregroundPicker.value = value.foreground;
+        this.backgroundPicker.value = value.background;
+        this.recentColors = value.recent.map(hex => Color.withHex(hex)!);
+        this.renderRecentColors();
     }
 
     get currentColor(): Color {
         return Color.withHex(this.foregroundPicker.value)!;
+    }
+
+    set backgroundColor(value: Color) {
+        this.backgroundPicker.value = value.toHexString();
     }
 
     get backgroundColor(): Color {
@@ -54,12 +70,14 @@ export default class ColorPane {
             ...this.recentColors.filter((recent) => recent.toHexString() !== hexColor),
         ].slice(0, this.swatches.length);
         this.renderRecentColors();
+        this.onPaletteChange();
     }
 
     private renderRecentColors() {
         for (let i = 0; i < this.swatches.length; i++) {
             const color = this.recentColors[i];
             if (color != null) {
+                this.swatches[i].title = "Use " + color.toHexString();
                 this.swatches[i].style.backgroundColor = color.toRGBString();
             }
         }

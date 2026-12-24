@@ -2,7 +2,7 @@ import {MarblingRendererDelegate, MarblingUIDelegate} from "../ui.js";
 
 export enum UICommand {
     Save,
-    SaveSVG,
+    Files,
     ShowField,
     ShowScriptEditor,
     ShowHelp,
@@ -21,7 +21,7 @@ export default class ControlsPane {
     constructor(container: HTMLElement) {
         this.container = container;
         const saveButton = <HTMLElement>container.querySelector(".save-image")!;
-        const svgButton = <HTMLElement>container.querySelector(".save-svg")!;
+        const filesButton = <HTMLElement>container.querySelector(".files")!;
         const showFieldButton = <HTMLElement>container.querySelector(".show-field")!;
         const showScriptEditor = <HTMLElement>container.querySelector(".show-script-editor")!;
         const undoButton = <HTMLElement>container.querySelector(".undo")!;
@@ -31,7 +31,7 @@ export default class ControlsPane {
         const resetButton = <HTMLElement>container.querySelector(".reset")!;
         this.optionToButtonMapping = {};
         this.optionToButtonMapping[UICommand.Save] = saveButton;
-        this.optionToButtonMapping[UICommand.SaveSVG] = svgButton;
+        this.optionToButtonMapping[UICommand.Files] = filesButton;
         this.optionToButtonMapping[UICommand.ShowField] = showFieldButton;
         this.optionToButtonMapping[UICommand.ShowScriptEditor] = showScriptEditor;
         this.optionToButtonMapping[UICommand.Undo] = undoButton;
