@@ -31,6 +31,7 @@ export default class InkDropOperation implements Operation, Displacement {
     atPoint(point: Vec2): Vec2 {
         const radius2 = Math.pow(this.radius, 2);
         const pointDir = point.sub(this.position);
+        if (!pointDir.x && !pointDir.y) return new Vec2(this.radius, 0);
         const factor = Math.sqrt(1 + (radius2 / Math.pow(pointDir.length(), 2)));
 
         const newPoint = this.position.add(pointDir.scale(factor));
@@ -42,6 +43,7 @@ export default class InkDropOperation implements Operation, Displacement {
         const radius2 = Math.pow(this.radius, 2);
         const pointDir = point.sub(this.position);
         const rPrime = pointDir.length();
+        if (!rPrime) return new Vec2(0, 0);
         const r = Math.sqrt(Math.max(0, rPrime * rPrime - radius2));
 
         const newPoint = this.position.add(pointDir.scale(r / rPrime));

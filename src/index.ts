@@ -40,9 +40,9 @@ addEventListener('DOMContentLoaded', async function () {
 
     let active: Renderer = gpu != null ? gpu : vector;
     const composition = new CompositionController(active);
-    composition.onStateChanged(() => {
+    composition.onStateChanged((added) => {
         ui.syncHistoryControls();
-        ui.inkPreviewOverlay.resync(composition.getHistory());
+        ui.inkPreviewOverlay.resync(composition.getHistory(), added);
     });
     ui.inkPreviewOverlay.setGpuRenderer(gpu);
     ui.inkPreviewOverlay.setEnabled(active !== gpu);
@@ -94,8 +94,8 @@ addEventListener('DOMContentLoaded', async function () {
         active.displayCanvas.style.visibility = "hidden";
         target.displayCanvas.style.visibility = "visible";
         active = target;
-        composition.setRenderer(active);
         ui.inkPreviewOverlay.setEnabled(active !== gpu);
+        composition.setRenderer(active);
         updateBackendButton();
     }
 

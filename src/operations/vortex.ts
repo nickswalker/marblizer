@@ -36,6 +36,7 @@ export default class Vortex implements Operation, Displacement {
     private rotate(point: Vec2, sign: number): Vec2 {
         const pLessC = point.sub(this.center);
         const pLessCLen = pLessC.length();
+        if (!pLessCLen) return new Vec2(0, 0);
         const d = Math.abs(100 / this.radius * pLessCLen);
         const l = this.alpha * this.lambda / (d + this.lambda);
         const theta = sign * (this.counterclockwise ? -l / pLessCLen : l / pLessCLen);

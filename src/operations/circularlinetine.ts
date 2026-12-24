@@ -41,6 +41,7 @@ export default class CircularLineTine implements Operation, Displacement {
     private rotate(point: Vec2, sign: number): Vec2 {
         const pLessC = point.sub(this.center);
         const pLessCLen = pLessC.length();
+        if (!pLessCLen) return new Vec2(0, 0);
         let d = Math.abs(pLessCLen - this.radius);
         const halfSpace = this.interval / 2.0;
 

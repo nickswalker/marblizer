@@ -99,7 +99,7 @@ export default class WorkerCurveRenderer implements MarblingRenderer {
             if (p.x < 0 || p.y < 0 || p.x >= this.cssWidth || p.y >= this.cssHeight) {
                 return {x: -1, y: -1};
             }
-            return {x: Math.round(p.x * dpr), y: Math.round(p.y * dpr)};
+            return {x: Math.floor(p.x * dpr), y: Math.floor(p.y * dpr)};
         });
         this.post({type: "getColorsAt", requestId, points: scaled});
         return done;

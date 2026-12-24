@@ -176,7 +176,7 @@ export default class WebGPURenderer implements MarblingRenderer {
             if (point.x < 0 || point.y < 0 || point.x >= this.cssWidth || point.y >= this.cssHeight) {
                 return null;
             }
-            const [r, g, b, a] = ctx.getImageData(Math.round(point.x * this.dpr), Math.round(point.y * this.dpr), 1, 1).data;
+            const [r, g, b, a] = ctx.getImageData(Math.floor(point.x * this.dpr), Math.floor(point.y * this.dpr), 1, 1).data;
             return new Color(r, g, b, a / 255);
         });
     }

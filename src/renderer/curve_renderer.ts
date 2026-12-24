@@ -107,7 +107,7 @@ export class InteractiveCurveRenderer implements MarblingRenderer {
             if (point.x < 0 || point.y < 0 || point.x >= this.cssWidth || point.y >= this.cssHeight) {
                 return null;
             }
-            const [r, g, b, a] = ctx.getImageData(Math.round(point.x * dpr), Math.round(point.y * dpr), 1, 1).data;
+            const [r, g, b, a] = ctx.getImageData(Math.floor(point.x * dpr), Math.floor(point.y * dpr), 1, 1).data;
             return new Color(r, g, b, a / 255);
         });
         return Promise.resolve(colors);
@@ -122,6 +122,7 @@ export class InteractiveCurveRenderer implements MarblingRenderer {
     }
 
     save() {
+        if (this.dirty) this.render();
         const dataURL = this.renderCanvas.toDataURL("image/png");
 
         // Create a temporary link element

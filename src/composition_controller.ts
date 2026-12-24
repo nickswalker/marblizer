@@ -9,7 +9,7 @@ export default class CompositionController implements MarblingRenderer {
     private renderer: MarblingRenderer;
     private history: Operation[] = [];
     private redoHistory: Operation[] = [];
-    private stateChanged: () => void = () => {};
+    private stateChanged: (added?: Operation[]) => void = () => {};
 
     constructor(renderer: MarblingRenderer) {
         this.renderer = renderer;
@@ -21,7 +21,7 @@ export default class CompositionController implements MarblingRenderer {
         this.notifyStateChanged();
     }
 
-    onStateChanged(callback: () => void) {
+    onStateChanged(callback: (added?: Operation[]) => void) {
         this.stateChanged = callback;
     }
 
@@ -33,7 +33,7 @@ export default class CompositionController implements MarblingRenderer {
         this.redoHistory = [];
         this.renderer.applyOperations(operations);
         this.persist();
-        this.notifyStateChanged();
+        this.notifyStateChanged(operations);
     }
 
     reset() {
@@ -115,7 +115,7 @@ export default class CompositionController implements MarblingRenderer {
         saveCompositionDraft(this.history, new Vec2(window.innerWidth, window.innerHeight));
     }
 
-    private notifyStateChanged() {
-        this.stateChanged();
+    private notifyStateChanged(added?: Operation[]) {
+        this.stateChanged(added);
     }
 }

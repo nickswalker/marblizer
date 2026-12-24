@@ -11,10 +11,8 @@ import WebGPURenderer from "../renderer/gpu/webgpu_renderer.js";
 // top of the real canvas.
 //
 // For the vector backends: mirrors the committed CurveField, kept current
-// via resync() whenever the composition's history changes (new op, undo,
-// redo, reset, backend switch) -- not on every preview frame, so the
-// O(history) cost of a full replay is paid only on commit, the same way the
-// renderers' own undo/redo replay already does. Each preview frame just
+// via resync(). Append new operations directly and replay the full history
+// on undo, redo, reset, restore or backend switch. Each preview frame just
 // clones the already-current mirror and applies the one candidate operation
 // to the clone, so its cost depends on the current drop/point count, not on
 // how many operations led up to it.
@@ -102,10 +100,12 @@ export default class InkPreviewOverlay {
         this.scheduleDraw();
     }
 
-    resync(history: Operation[]) {
+    resync(history: Operation[], added?: Operation[]) {
         if (this.enabled) {
-            this.mirrorField.reset();
-            this.mirrorField.applyOperations(history);
+            if (added == null) {
+                this.mirrorField.reset();
+            }
+            this.mirrorField.applyOperations(added ?? history);
         }
         this.scheduleDraw();
     }
