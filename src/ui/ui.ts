@@ -14,6 +14,7 @@ import InkPreviewOverlay from "./ink_preview_overlay.js";
 import InkDropOperation from "../operations/inkdrop.js";
 import ScatterOperation from "../operations/scatter.js";
 import {parameterKeysFor, Tool} from "./tools.js";
+import StylusStroke from "../operations/stylus.js";
 import Vortex from "../operations/vortex.js";
 import {counterclockwiseForDrag} from "../operations/rotation_direction.js";
 import CircularLineTine from "../operations/circularlinetine.js";
@@ -104,6 +105,12 @@ export default class MarblingUI implements MarblingUIDelegate {
         this.cursorOverlay = new CursorOverlay(container);
         this.vectorFieldOverlay = new VectorFieldOverlay(container);
         this.fpsOverlay = new FpsOverlay(container);
+        document.addEventListener("toolchange", () => {
+            if (this.path.length) {
+                if (this.toolsPane.currentTool !== Tool.Stylus) this.mouseOut();
+                else this.previewStroke();
+            }
+        });
     }
 
     _delegate!: MarblingRendererDelegate;
@@ -189,6 +196,9 @@ export default class MarblingUI implements MarblingUIDelegate {
                 return;
             case KeyboardShortcut.W:
                 this.toolsPane.selectTool(Tool.WavyLine);
+                return;
+            case KeyboardShortcut.P:
+                this.toolsPane.selectTool(Tool.Stylus);
                 return;
             case KeyboardShortcut.V:
                 this.toolsPane.selectTool(Tool.Vortex);
@@ -309,6 +319,70 @@ export default class MarblingUI implements MarblingUIDelegate {
 
     }
 
+    private path: Vec2[] = [];
+    private weights: number[] = [];
+    private strokeFrame = 0;
+
+    private sample(e: PointerEvent) {
+        const point = new Vec2(e.offsetX, e.offsetY);
+        const previous = this.path[this.path.length-1];
+        // Pen lift reports zero, so keep the last contact pressure at the endpoint.
+        const lastPressure = this.weights[this.weights.length-1] ?? 1;
+        const pressure = e.pointerType === "pen" ? (e.pressure || lastPressure) : 1;
+        if (previous && point.sub(previous).length() < (e.type === "pointerup" ? 0.01 : 2)) return;
+        // Merge nearly straight samples only while pressure stays steady.
+        const before = this.path[this.path.length-2];
+        if (before && Math.abs(pressure-lastPressure) < 0.03 &&
+            Math.abs(pressure-this.weights[this.weights.length-2]) < 0.03) {
+            const a = previous.sub(before), b = point.sub(previous);
+            if (a.dot(b) > 0 && Math.abs(a.x*b.y-a.y*b.x) < 0.4*point.sub(before).length()) {
+                this.path.pop();
+                this.weights.pop();
+            }
+        }
+        this.path.push(point);
+        this.weights.push(pressure);
+    }
+
+    private stroke() {
+        if (this.path.length < 2) return null;
+        const {radius, strength, sharpness} = this.toolsPane.toolParameters.forTool(Tool.Stylus);
+        // Smooth pointer jitter without moving either endpoint.
+        const points = this.path.map((p, i, path) => {
+            if (i === 0 || i === path.length-1) return p;
+            const offset = path[i-1].add(path[i+1]).scale(0.5).sub(p);
+            return p.add(offset.scale(Math.min(0.5, 3 / (offset.length() || 1))));
+        });
+        try {
+            return new StylusStroke(points, radius, strength, sharpness, this.weights);
+        } catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+            this.mouseOut();
+            alert(error.message);
+            return null;
+        }
+    }
+
+    private previewStroke() {
+        if (this.strokeFrame) return;
+        this.strokeFrame = requestAnimationFrame(() => {
+            this.strokeFrame = 0;
+            const stroke = this.stroke();
+            this.inkPreviewOverlay.setStylusPreview(stroke);
+            this.vectorFieldOverlay.previewOperation = stroke;
+        });
+    }
+
+    private clearStroke() {
+        if (!this.path.length) return;
+        cancelAnimationFrame(this.strokeFrame);
+        this.strokeFrame = 0;
+        this.path = [];
+        this.weights = [];
+        this.inkPreviewOverlay.setStylusPreview(null);
+        this.vectorFieldOverlay.previewOperation = null;
+    }
+
     private mouseDown(e: PointerEvent) {
         if (this.mouseDownCoord == null) {
             (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -317,6 +391,10 @@ export default class MarblingUI implements MarblingUIDelegate {
             const y = e.offsetY;
             this.mouseDownCoord = new Vec2(x, y);
             this.setCancelTarget(null);
+            if (this.toolsPane.currentTool === Tool.Stylus) {
+                this.sample(e);
+                return;
+            }
             if (this.toolsPane.currentTool === Tool.Spatter) {
                 this.mouseHeldHandler(true);
             }
@@ -357,6 +435,7 @@ export default class MarblingUI implements MarblingUIDelegate {
         const wasCancelled = e.type === "pointercancel" || this.toolbarAt(e.clientX, e.clientY) !== null;
         this.setCancelTarget(null);
         if (wasCancelled) {
+            this.clearStroke();
             this.scatterPendingDrops = [];
             this.inkPreviewOverlay.setScatterPreview(null);
             this.lastMouseCoord = null;
@@ -370,6 +449,16 @@ export default class MarblingUI implements MarblingUIDelegate {
         let operation: Operation;
         const currentCoord = new Vec2(x, y);
         switch (this.toolsPane.currentTool) {
+            case Tool.Stylus: {
+                this.sample(e);
+                const stroke = this.stroke();
+                this.clearStroke();
+                if (stroke?.pulls.length) {
+                    this._delegate.applyOperations([stroke]);
+                    this.syncHistoryControls();
+                }
+                break;
+            }
             case Tool.Spatter:
                 if (this.scatterPendingDrops.length > 0) {
                     this._delegate.applyOperations([new ScatterOperation(this.scatterPendingDrops)]);
@@ -450,10 +539,19 @@ export default class MarblingUI implements MarblingUIDelegate {
         if (this.mouseDownCoord != null) {
             if (e.pointerId !== this.primaryPointerId) return;
             this.setCancelTarget(this.toolbarAt(e.clientX, e.clientY));
+            if (this.path.length && !this.cancelTarget) {
+                if (e.pointerType === "pen") {
+                    for (const sample of e.getCoalescedEvents?.() ?? []) this.sample(sample);
+                }
+                this.sample(e);
+                this.previewStroke();
+            }
         }
     }
 
     private mouseOut(e?: PointerEvent) {
+        if (this.path.length && e && e.pointerId !== this.primaryPointerId) return;
+        this.clearStroke();
         this.scatterPendingDrops = [];
         this.inkPreviewOverlay.setScatterPreview(null);
         this.mouseDownCoord = null;

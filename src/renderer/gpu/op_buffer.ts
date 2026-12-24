@@ -1,6 +1,7 @@
 import Operation, {InkDeposit} from "../../operations/color_operations.js";
 import InkDropOperation from "../../operations/inkdrop.js";
 import ScatterOperation from "../../operations/scatter.js";
+import {StylusField, Pull} from "../../operations/stylus.js";
 import Vortex from "../../operations/vortex.js";
 import CircularLineTine from "../../operations/circularlinetine.js";
 import LineTine from "../../operations/linetine.js";
@@ -28,6 +29,7 @@ export enum OpKind {
     CircularTine = 2,
     LineTine = 3,
     WavyLine = 4,
+    Stylus = 5,
 }
 
 // Slot offsets within one operation's 16-float record.
@@ -50,6 +52,8 @@ export function countEncodedOps(operations: Operation[]): number {
     for (const op of operations) {
         if (op instanceof ScatterOperation) {
             count += op.drops.length;
+        } else if (op instanceof StylusField) {
+            count += op.pulls.length;
         } else if (op.displacement != null || op.deposit != null) {
             count++;
         }
@@ -70,6 +74,22 @@ export function encodeOperations(operations: Operation[]): EncodedOps {
         if (op instanceof ScatterOperation) {
             for (const drop of op.drops) {
                 writeScatterDrop(data, slot++ * FLOATS_PER_OP, drop);
+            }
+        } else if (op instanceof StylusField) {
+            // Store bounds on the last pull in each block. Inverse walkers can
+            // skip the whole block for pixels away from the stroke.
+            for (const {start, end, left, top, right, bottom} of op.blocks) {
+                for (let j = start; j < end; j++) {
+                    const p = op.pulls[j];
+                    const o = slot++ * FLOATS_PER_OP;
+                    data[o] = OpKind.Stylus;
+                    data[o+2] = j === 0 ? op.pulls.length : 0;
+                    data.set([p.x, p.y, p.dx, p.dy, p.radius, p.focus], o+P0);
+                    if (j === end-1) {
+                        data[o+1] = end-start;
+                        data.set([left, top, right, bottom], o+COL);
+                    }
+                }
             }
         } else if (op.displacement != null || op.deposit != null) {
             writeOp(data, slot++ * FLOATS_PER_OP, op);
@@ -177,7 +197,18 @@ export function decodeOperations(data: Float32Array, count: number): Operation[]
     const operations: Operation[] = [];
     for (let i = 0; i < count; i++) {
         const o = i * FLOATS_PER_OP;
-        operations.push(readOp(data, o));
+        if (data[o] === OpKind.Stylus) {
+            const pulls: Pull[] = [];
+            const length = data[o+2];
+            if (!Number.isInteger(length) || length < 1 || length > count-i) throw new Error("Invalid stylus buffer.");
+            for (let j = 0; j < length; j++) {
+                const k = o + j*FLOATS_PER_OP;
+                pulls.push({x: data[k+P0], y: data[k+P0+1], dx: data[k+P0+2], dy: data[k+P0+3],
+                    radius: data[k+P1], focus: data[k+P1+1]});
+            }
+            operations.push(new StylusField(pulls));
+            i += length-1;
+        } else operations.push(readOp(data, o));
     }
     return operations;
 }

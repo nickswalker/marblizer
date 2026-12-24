@@ -278,6 +278,51 @@ for (const [x,y,reverse] of [[0.22,0.27,true], [0.76,0.18,false],
 }
 return ops;`;
 
+const tulip = `\
+// Ebru tulip. Draw in a 600-unit square centered in the window.
+const w = this.canvasWidth, h = this.canvasHeight;
+const scale = Math.min(w,h)/600;
+const at = (x,y) => new Vec2(w/2+(x-300)*scale, h/2+(y-300)*scale);
+const ops = [new ChangeBaseColorOperation(Color.withHex("122f40"))];
+function drop(x,y,r,hex) {
+    ops.push(new InkDropOperation(at(x,y), r*scale, Color.withHex(hex), false));
+}
+function pull(path, radius, sharpness = 2) {
+    ops.push(new StylusStroke(path.map(([x,y]) => at(x,y)), radius*scale, 115, sharpness));
+}
+
+// A slender curved stem made of overlapping beads of green ink.
+const stem = [];
+for (let y=240; y<=520; y+=3) {
+    const x = 299 - 11*Math.sin((y-260)/69);
+    stem.push({center: at(x,y), radius: 6*scale, color: Color.withHex("74b570")});
+}
+ops.push(new ScatterOperation(stem));
+
+// Bend two layered green drops into leaves.
+for (const [x,y,side] of [[236,427,-1],[352,398,1]]) {
+    drop(x,y,48,"178778");
+    drop(x-side*6,y,38,"78b874");
+    drop(x-side*15,y,30,"186950");
+    drop(x-side*25,y,20,"c8d886");
+    pull([[x,y+19],[x-side*16,y+55],[300,519]],55);
+    pull([[x,y-22],[x+side*22,y-63],[x+side*75,y-95],[x+side*118,y-128],[x+side*136,y-159]],66,2);
+}
+
+// A cup of nested reds. Pull the outside petals first.
+drop(313,197,85,"971e32");
+drop(314,185,77,"ef4639");
+drop(314,167,62,"ffb357");
+drop(314,159,57,"b81d36");
+drop(314,155,47,"fb6046");
+drop(314,145,32,"da2235");
+drop(314,129,24,"ffab51");
+pull([[256,162],[232,120],[220,66]],62);
+pull([[372,162],[400,129],[426,79]],62);
+pull([[314,120],[318,95],[343,52]],62,3);
+pull([[312,253],[303,279],[297,293]],32);
+return ops;`;
+
 // Library of starter scripts surfaced by the script editor's "Load example"
 // button (see ExamplesDialog). The first entry doubles as the editor's
 // default seed doc, kept under its own name below so that role stays
@@ -288,6 +333,12 @@ export const examples: ExampleScript[] = [
         preview: "tutorial",
         description: "Layered ink drops with arcs raked through them from both sides.",
         code: tutorialCode,
+    },
+    {
+        title: "Tulip · Freehand stylus",
+        preview: "tulip",
+        description: "Pull nested drops into a scarlet tulip with pointed petals and curved leaves.",
+        code: tulip,
     },
     {
         title: "Suminagashi · Floating ink",

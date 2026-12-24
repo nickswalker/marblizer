@@ -18,6 +18,7 @@ export const shortcutSections: ShortcutSection[] = [
             {keys: ["L"], def: "Line tine"},
             {keys: ["C"], def: "Circular tine"},
             {keys: ["W"], def: "Wavy tine"},
+            {keys: ["P"], def: "Stylus"},
             {keys: ["V"], def: "Vortex"},
         ],
     },

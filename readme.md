@@ -32,6 +32,29 @@ Bouquet, Stones / Agate and Fancy / Fantasy take their palettes and shapes from
 [University of Minnesota Libraries’ marbled endpapers](https://libnews.umn.edu/2017/12/hidden-beauty-ordinary-books-part-2/).
 Try changing `teeth` in Bouquet or `seed` in either thrown pattern.
 
+## Freehand stylus
+
+![Scarlet tulip pulled from nested drops with the stylus](media/images/examples/tulip.webp)
+
+Place a drop with **D**, then press **P** and drag from just inside its edge
+to pull out a petal. Radius controls how far the pull reaches. Increase
+strength to carry more ink along the path, or sharpness to narrow the tip.
+A pressure-sensitive pen adjusts the strength as you draw. Mouse and touch
+use the selected strength throughout. Undo removes the whole stroke.
+
+Load **Tulip · Freehand stylus** in the example gallery to see how to build
+a flower. In a script, pass a path of points, radius in pixels, strength
+in percent, sharpness (0–10) and optional pressure samples (0–1).
+
+```js
+const center = new Vec2(this.canvasWidth / 2, this.canvasHeight / 2);
+const path = [[0,-30], [10,-70], [35,-115]].map(([x,y]) => center.add(new Vec2(x,y)));
+return [
+    new InkDropOperation(center, 55, this.foregroundColor),
+    new StylusStroke(path, 48, 110, 3, [1, 0.9, 0.65]),
+];
+```
+
 ## Colors
 
 The **Ink** circle sets the color for your next drops. The folded **Paper**

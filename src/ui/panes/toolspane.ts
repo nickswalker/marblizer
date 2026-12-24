@@ -8,6 +8,7 @@ export const toolHints: Record<Tool, string> = {
     [Tool.TineLine]: "Drag a comb through the ink in a straight line.",
     [Tool.WavyLine]: "Drag a comb through the ink in waves.",
     [Tool.CircularTine]: "Drag from the center to set the radius of a circular comb.",
+    [Tool.Stylus]: "Drag through ink to pull it into a point or curve. Pen pressure controls strength.",
     [Tool.Vortex]: "Drag up or down from the center to swirl the ink in opposite directions.",
 };
 
@@ -37,6 +38,7 @@ export default class ToolsPane {
         this.toolToButtonMapping[Tool.TineLine] = tineButton;
         this.toolToButtonMapping[Tool.WavyLine] = wavyButton;
         this.toolToButtonMapping[Tool.CircularTine] = circularButton;
+        this.toolToButtonMapping[Tool.Stylus] = container.querySelector<HTMLElement>(".stylus-tool")!;
         this.toolToButtonMapping[Tool.Vortex] = swirlButton;
 
         this.toolParameters = new ToolParameters(this.fireEvent.bind(this));

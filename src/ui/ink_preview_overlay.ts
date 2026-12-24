@@ -1,3 +1,4 @@
+import type StylusStroke from "../operations/stylus.js";
 import {Tool, ToolParameterMap} from "./tools.js";
 import Vec2 from "../models/vector.js";
 import Color from "../models/color.js";
@@ -47,6 +48,13 @@ export default class InkPreviewOverlay {
     private frameRequested: boolean = false;
     private cssWidth: number = 0;
     private cssHeight: number = 0;
+    private stroke: StylusStroke | null = null;
+
+    setStylusPreview(stroke: StylusStroke | null) {
+        this.stroke = stroke;
+        this.scheduleDraw();
+    }
+
     // In-progress scatter session, set by the UI while the scatter tool is held
     // down and cleared on commit or cancel.
     private scatterPreview: ScatterOperation | null = null;
@@ -162,7 +170,7 @@ export default class InkPreviewOverlay {
             preview.renderTo(this.ctx, this.cssWidth, this.cssHeight);
             return;
         }
-        const operation = buildPreviewOperation(this.currentTool, this.currentToolParameters, this.mouseDownCoord, this.lastMoveCoord, this.getDropColor());
+        const operation = this.stroke ?? buildPreviewOperation(this.currentTool, this.currentToolParameters, this.mouseDownCoord, this.lastMoveCoord, this.getDropColor());
         if (operation == null) {
             return;
         }
@@ -185,7 +193,7 @@ export default class InkPreviewOverlay {
             if (this.gpuRenderer == null) {
                 return;
             }
-            const operation = buildPreviewOperation(this.currentTool, this.currentToolParameters, this.mouseDownCoord, this.lastMoveCoord, this.getDropColor());
+            const operation = this.stroke ?? buildPreviewOperation(this.currentTool, this.currentToolParameters, this.mouseDownCoord, this.lastMoveCoord, this.getDropColor());
             if (operation == null) {
                 this.gpuRenderer.clearPreview();
             } else {

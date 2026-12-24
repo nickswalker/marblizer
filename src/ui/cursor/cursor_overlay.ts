@@ -49,6 +49,7 @@ export default class CursorOverlay {
         this.defaultRenderer = new CrossRenderer();
 
         this.rendererForTool = {};
+        this.rendererForTool[Tool.Stylus] = circle;
         this.rendererForTool[Tool.Drop] = circle;
         this.rendererForTool[Tool.Spatter] = spatter;
         this.rendererForTool[Tool.TineLine] = tine;
@@ -86,6 +87,7 @@ export default class CursorOverlay {
             this.currentCursorRenderer = this.defaultRenderer;
         }
         switch (this.currentTool) {
+            case Tool.Stylus:
             case Tool.Drop:
                 this.currentCursorRenderer.radius = this.currentToolParameters["radius"];
                 break;

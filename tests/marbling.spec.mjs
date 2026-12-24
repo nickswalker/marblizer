@@ -62,7 +62,8 @@ test("help dialog renders fully and keeps its close button visible while scrolli
     await page.locator(".help").click();
     const dialog = page.locator("marbling-help-dialog");
     // The last shortcut and the About section come after static icons in the template.
-    await expect(dialog.locator(".shortcut")).toHaveCount(18);
+    await expect(dialog.locator(".shortcut")).toHaveCount(19);
+    await expect(dialog.locator(".shortcut").filter({hasText:"Stylus"})).toContainText("P");
     const about = dialog.locator(".about");
     await about.scrollIntoViewIfNeeded();
     await expect(about).toBeInViewport();
@@ -118,7 +119,7 @@ test("preview and load a comb pattern from the example picker", async ({page}) =
     await page.locator(".show-script-editor").click();
     await page.locator(".examples-button").click();
     const previews = page.locator(".example img");
-    await expect(previews).toHaveCount(9);
+    await expect(previews).toHaveCount(10);
     await expect.poll(() => previews.evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
     await page.locator(".example").filter({hasText: "Nonpareil"}).click();
     await expect(page.locator(".cm-content")).toContainText("Nonpareil study");
@@ -316,6 +317,89 @@ test("tool hints follow hover, focus and keyboard selection", async ({page}) => 
     await page.locator(".vortex-tool").click();
     await expect(page.locator(".active-tool-name")).toHaveText("Vortex");
     await expect(page.locator(".tool-hint")).toBeVisible();
+});
+
+test("stylus pulls ink locally, previews a curve and replays as one stroke", async ({page}) => {
+    await page.mouse.click(300, 300);
+    await page.keyboard.press("p");
+    await expect(page.locator(".active-tool-name")).toHaveText("Stylus");
+    await expect(page.locator("#tool-parameters .stepper-row:visible")).toHaveCount(3);
+    await page.mouse.move(335,300);
+    await page.mouse.down();
+    await page.mouse.move(385,300,{steps:8});
+    await page.mouse.move(410,315,{steps:4});
+    const pixel = () => page.locator(".marbling-ink-preview-overlay").evaluate(c =>
+        [...c.getContext("2d").getImageData(370,300,1,1).data]);
+    await expect.poll(pixel).toEqual([137,25,32,255]);
+    await page.mouse.up();
+    await expectHistory(page, 2);
+    const last = () => page.evaluate(() => JSON.parse(localStorage.getItem("marblizer:draft:v1")).operations.at(-1));
+    const stroke = await last();
+    expect(stroke.t).toBe("stylus");
+    expect(stroke.points.length).toBeGreaterThanOrEqual(3);
+    await page.reload();
+    expect(await last()).toEqual(stroke);
+    await page.locator(".undo").click();
+    await expectHistory(page, 1);
+    await page.locator(".redo").click();
+    await expectHistory(page, 2);
+    await page.locator(".stylus-tool").click();
+    await page.mouse.move(300,300);
+    await page.mouse.down();
+    await page.mouse.move(980,300);
+    await page.mouse.up();
+    await expectHistory(page, 2);
+    await runScript(page, `const stroke = this.history.at(-1);
+const p = new Vec2(340,301);
+const q = p.add(stroke.atPoint(p));
+const color = await this.colorAt(new Vec2(370,300));
+if (stroke instanceof StylusStroke && color.toHexString()==="#891920" &&
+    q.add(stroke.inverseAtPoint(q)).sub(p).length()<0.001 &&
+    stroke.atPoint(new Vec2(340,420)).length()===0)
+    return [new ChangeBaseColorOperation(color)];
+return [];`);
+    await expectHistory(page, 3);
+});
+
+test("scripted pressure controls pull strength and restores from a project", async ({page}) => {
+    await runScript(page, `const points = [new Vec2(300,300),new Vec2(340,310),new Vec2(385,350)];
+const light = new StylusStroke(points, 50, 90, 3, [0.1,0.2,0.3]);
+const heavy = new StylusStroke(points, 50, 90, 3);
+if (heavy.atPoint(points[0]).length() <= light.atPoint(points[0]).length()) return [];
+return [new InkDropOperation(points[0],40,this.foregroundColor), light];`);
+    await expectHistory(page, 2);
+    await page.locator(".files").click();
+    const buffer = await downloadFile(page, "Save project");
+    expect(JSON.parse(buffer).operations[1].pressures).toEqual([0.1,0.2,0.3]);
+    page.once("dialog", d => d.accept());
+    await page.locator('marbling-file-dialog input[type=file]').setInputFiles({
+        name: "stroke.marblizer.json", mimeType: "application/json", buffer,
+    });
+    await expect(page.locator("marbling-file-dialog dialog")).toBeHidden();
+    await page.locator(".files").click();
+    expect(JSON.parse(await downloadFile(page, "Save project"))).toEqual(JSON.parse(buffer));
+});
+
+test("pen pressure samples survive lift and pointer cancellation discards a stroke", async ({page, browserName}) => {
+    test.skip(browserName !== "chromium", "Pen input simulation uses Chromium's device protocol");
+    const session = await page.context().newCDPSession(page);
+    const pen = (type, x, force) => session.send("Input.dispatchMouseEvent", {
+        type, x, y: 300, pointerType: "pen", force, button: "left", buttons: type === "mouseReleased" ? 0 : 1,
+    });
+    await page.mouse.click(300,300);
+    await page.keyboard.press("p");
+    await pen("mousePressed", 310, 0.25);
+    await pen("mouseMoved", 345, 0.75);
+    await pen("mouseReleased", 370, 0);
+    await expectHistory(page, 2);
+    const stroke = await page.evaluate(() => JSON.parse(localStorage.getItem("marblizer:draft:v1")).operations[1]);
+    expect(stroke.pressures).toEqual([0.25,0.75,0.75]);
+    await page.mouse.move(340,300);
+    await page.mouse.down();
+    await page.mouse.move(360,350);
+    await page.locator("#workspace").dispatchEvent("pointercancel", {pointerId: 1, pointerType: "mouse"});
+    await page.mouse.up();
+    await expectHistory(page, 2);
 });
 
 test("floating desktop controls fit a laptop and both cancel drags", async ({page}) => {

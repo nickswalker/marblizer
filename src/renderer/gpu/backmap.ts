@@ -1,3 +1,4 @@
+import {pullFactor} from "../../operations/stylus.js";
 import {COL, FLOATS_PER_OP, META, OpKind, P0, P1} from "./op_buffer.js";
 
 // CPU mirror of the WGSL fragment shader in marbling_shader.ts. Both walk the
@@ -46,6 +47,16 @@ export function colorAt(
                 x = cx + dx * f;
                 y = cy + dy * f;
             }
+        } else if (kind === OpKind.Stylus) {
+            const block = data[o+1];
+            if (block && (x < data[o+COL] || y < data[o+COL+1] || x > data[o+COL+2] || y > data[o+COL+3])) {
+                i -= block-1;
+                continue;
+            }
+            const radius = data[o+P1], dx = data[o+P0+2], dy = data[o+P0+3];
+            const f = radius * pullFactor((x-data[o+P0])/radius, (y-data[o+P0+1])/radius, dx, dy, data[o+P1+1], -1);
+            x += dx*f;
+            y += dy*f;
         } else if (kind === OpKind.Vortex) {
             [x, y] = rotateInverse(x, y, data, o, false);
         } else if (kind === OpKind.CircularTine) {

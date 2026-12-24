@@ -6,6 +6,7 @@ import ScatterOperation from "./operations/scatter.js";
 import LineTine from "./operations/linetine.js";
 import CircularLineTine from "./operations/circularlinetine.js";
 import WavyLineTine from "./operations/wavylinetine.js";
+import StylusStroke from "./operations/stylus.js";
 import Vortex from "./operations/vortex.js";
 
 const STORAGE_KEY = "marblizer:draft:v1";
@@ -14,6 +15,7 @@ const VERSION = 1;
 type Point = [number, number];
 
 type SavedOperation =
+    | { t: "stylus"; points: Point[]; pressures: number[]; radius: number; strength: number; sharpness: number }
     | { t: "drop"; p: Point; r: number; c: string; d: boolean }
     | { t: "scatter"; drops: Array<{p: Point; r: number; c: string}> }
     | { t: "line"; o: Point; v: Point; n: number; s: number; rc: number }
@@ -109,6 +111,10 @@ function serializeOperation(operation: Operation): SavedOperation | null {
         };
     }
 
+    if (operation instanceof StylusStroke) {
+        const {points, pressures, radius, strength, sharpness} = operation;
+        return {t: "stylus", points: points.map(point), pressures, radius, strength, sharpness};
+    }
     if (operation instanceof Vortex) {
         return {
             t: "vortex",
@@ -146,6 +152,9 @@ function reviveOperation(operation: SavedOperation): Operation | null {
             return new WavyLineTine(vec(operation.o), vec(operation.v), operation.n, operation.s, operation.rc, operation.wave);
         case "circle":
             return new CircularLineTine(vec(operation.o), operation.r, operation.n, operation.s, operation.cc);
+        case "stylus":
+            return new StylusStroke(operation.points.map(vec), operation.radius, operation.strength,
+                operation.sharpness, operation.pressures);
         case "vortex":
             return new Vortex(vec(operation.o), operation.r, operation.cc);
         case "base": {
@@ -204,6 +213,10 @@ export function parseProject(raw: string, draft = false): Project {
                 if (!Array.isArray(item.drops)) invalid();
                 item.drops.forEach(deposit);
                 break;
+            case "stylus":
+                if (!Array.isArray(item.points) || !Array.isArray(item.pressures) ||
+                    ![item.radius, item.strength, item.sharpness].every(Number.isFinite)) invalid();
+                break;
             case "drop":
                 if (typeof item.d !== "boolean") invalid();
                 deposit(item);
@@ -229,6 +242,7 @@ export function parseProject(raw: string, draft = false): Project {
         }
         const op = reviveOperation(item);
         if (!op) throw new Error("Unknown operation.");
+        if (op instanceof StylusStroke) count += op.pulls.length;
         // The vector renderer samples roughly 126 vertices per pixel of radius.
         if (!draft && (perimeter > 50000 || count > 50000 || data.operations.length > 50000)) {
             throw new Error("This project is too large for safe vector replay.");

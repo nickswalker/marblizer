@@ -99,6 +99,7 @@ export default class VectorFieldOverlay {
     }
 
     private generatePreviewOperation() {
+        if (this.currentTool === Tool.Stylus) return;
         this.previewOperation = buildPreviewOperation(this.currentTool, this.currentToolParameter, this.mouseDownCoord, this.lastMouseCoord);
     }
 }

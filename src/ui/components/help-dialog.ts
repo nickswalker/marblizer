@@ -18,6 +18,7 @@ const tools: ToolHelp[] = [
     {tool: Tool.TineLine, name: "Line tine", icon: "line-tine", description: "Drag to rake a straight comb through the ink, dragging the pattern along with it."},
     {tool: Tool.WavyLine, name: "Wavy tine", icon: "wavy-tine", description: "Like the line tine, but the rake follows a wave for a rippled comb."},
     {tool: Tool.CircularTine, name: "Circular tine", icon: "circular-tine", description: "Drag out from a center point to rake the ink around a circle. Drag above center to spin one way, below for the other — arrows on the cursor show which."},
+    {tool: Tool.Stylus, name: "Stylus", icon: "stylus", description: "Drag from inside a drop to pull out a petal. Radius sets the affected area, strength controls the pull, and sharpness narrows the tip. A lighter pen touch reduces strength. Each drag undoes as one stroke."},
     {tool: Tool.Vortex, name: "Vortex", icon: "vortex", description: "Drag to swirl the ink around a point into a spiral. Drag above center to spin one way, below for the other — arrows on the cursor show which."},
 ];
 

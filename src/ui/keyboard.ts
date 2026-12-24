@@ -25,6 +25,7 @@ export enum KeyboardShortcut {
     X = 21,
     ToggleFullscreen = 22,
     G = 23,
+    P = 24
 }
 
 export const keyMapping: { [key: string]: KeyboardShortcut } = {
@@ -37,6 +38,7 @@ export const keyMapping: { [key: string]: KeyboardShortcut } = {
     "c": KeyboardShortcut.C,
     "w": KeyboardShortcut.W,
     "x": KeyboardShortcut.X,
+    "p": KeyboardShortcut.P,
     "v": KeyboardShortcut.V,
     "f": KeyboardShortcut.F,
     "g": KeyboardShortcut.G,
@@ -59,6 +61,7 @@ export const toolKeys: { [tool: number]: string } = {
     [Tool.TineLine]: "l",
     [Tool.CircularTine]: "c",
     [Tool.WavyLine]: "w",
+    [Tool.Stylus]: "p",
     [Tool.Vortex]: "v",
 };
 

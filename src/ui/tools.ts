@@ -4,10 +4,11 @@ export enum Tool {
     TineLine = 2,
     WavyLine = 3,
     CircularTine = 4,
-    Vortex = 5
+    Vortex = 5,
+    Stylus = 6
 }
 
-const allTools = [Tool.Drop, Tool.Spatter, Tool.TineLine, Tool.WavyLine, Tool.CircularTine, Tool.Vortex];
+const allTools = [Tool.Drop, Tool.Spatter, Tool.TineLine, Tool.WavyLine, Tool.CircularTine, Tool.Vortex, Tool.Stylus];
 
 export type ToolParameterMap = { [key: string]: number };
 type Guide = [number, number, number];
@@ -27,12 +28,14 @@ parameterKeys[Tool.TineLine] = ["spacing", "numTines", "reach"];
 parameterKeys[Tool.WavyLine] = ["spacing", "numTines", "reach"];
 parameterKeys[Tool.CircularTine] = ["spacing", "numTines"];
 parameterKeys[Tool.Vortex] = [];
+parameterKeys[Tool.Stylus] = ["radius", "strength", "sharpness"];
 
 export function parameterKeysFor(tool: Tool): string[] {
     return parameterKeys[tool] ?? [];
 }
 
 const guides: { [key: number]: { [key: string]: Guide } } = toolInitializedObject();
+guides[Tool.Stylus] = {radius: [8, 240, 4], strength: [5, 150, 5], sharpness: [0, 10, 1]};
 guides[Tool.Drop]["radius"] = [5, 300, 5];
 guides[Tool.Spatter]["scatterRadius"] = [20, 300, 5];
 guides[Tool.Spatter]["dropRadius"] = [5, 40, 5];
@@ -50,7 +53,9 @@ export function guideFor(tool: Tool, key: string): Guide {
 }
 
 const descriptions: { [key: string]: string } = {
-    radius: "Size of the ink drop.",
+    radius: "Radius of the tool in pixels.",
+    strength: "Pull strength as a percentage of the drag.",
+    sharpness: "Higher values concentrate the pull near the tip.",
     scatterRadius: "Radius of the area the spatter droplets scatter across.",
     dropRadius: "Size of each individual spatter droplet.",
     spacing: "Distance between each tine of the comb.",
@@ -70,6 +75,7 @@ export default class ToolParameters {
     constructor(onchange: () => void) {
         this.onchange = onchange;
         this.parameters = toolInitializedObject();
+        this.parameters[Tool.Stylus] = {radius: 48, strength: 90, sharpness: 4};
         this.parameters[Tool.Drop]["radius"] = 50;
         this.parameters[Tool.Spatter]["scatterRadius"] = 100;
         this.parameters[Tool.Spatter]["dropRadius"] = 10;

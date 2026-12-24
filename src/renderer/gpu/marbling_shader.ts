@@ -164,8 +164,20 @@ fn colorAt(samplePoint: vec2<f32>) -> vec4<f32> {
       p = rotateInverse(p, op, true);
     } else if (kind < 3.5) {          // LineTine
       p = p - lineTineOffset(p, op);
-    } else {                          // WavyLineTine
+    } else if (kind < 4.5) {          // WavyLineTine
       p = p - wavyOffset(p, op);
+    } else {                          // StylusStroke
+      if (op.info.y > 0.0 && (any(p < op.color.xy) || any(p > op.color.zw))) {
+        i -= i32(op.info.y) - 1;
+        continue;
+      }
+      let q = (p - op.p0.xy) / op.p1.x;
+      let remaining = 1.0 - dot(q, q);
+      if (remaining > 0.0) {
+        let d = op.p0.zw;
+        let side = q.x*d.y - q.y*d.x;
+        p -= d * (op.p1.x * remaining / (1.0 + op.p1.y*side*side - dot(q, d)));
+      }
     }
   }
   if (u.checkpoint.x > 0.5) {

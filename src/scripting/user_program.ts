@@ -4,6 +4,7 @@ import CircularLineTine from "../operations/circularlinetine.js";
 import InkDropOperation from "../operations/inkdrop.js";
 import ScatterOperation from "../operations/scatter.js";
 import LineTine from "../operations/linetine.js";
+import StylusStroke from "../operations/stylus.js";
 import Vortex from "../operations/vortex.js";
 import WavyLineTine from "../operations/wavylinetine.js";
 import Operation, {ChangeBaseColorOperation} from "../operations/color_operations.js";
@@ -30,6 +31,7 @@ export default class UserProgram {
         (globalThis as any).InkDropOperation = InkDropOperation;
         (globalThis as any).ScatterOperation = ScatterOperation;
         (globalThis as any).LineTine = LineTine;
+        (globalThis as any).StylusStroke = StylusStroke;
         (globalThis as any).Vortex = Vortex;
         (globalThis as any).WavyLineTine = WavyLineTine;
         (globalThis as any).ChangeBaseColorOperation = ChangeBaseColorOperation;
@@ -93,6 +95,7 @@ function validOperation(op: unknown): boolean {
         }
         return true;
     }
+    if (op instanceof StylusStroke) return op.pulls.length > 0;
     if (op instanceof Vortex) return validPoint(op.center) && positive(op.radius);
     if (op instanceof CircularLineTine) {
         // Older scripts use zero interval for a single ring.

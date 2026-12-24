@@ -68,6 +68,12 @@ const globals: ApiSection[] = [
         ],
     },
     {
+        title: "StylusStroke",
+        entries: [
+            {signature: "new StylusStroke(points, radius = 48, strength = 90, sharpness = 4, pressures?)", description: "Pull existing ink along a path of two or more Vec2 points. Radius is in pixels, strength is a percentage (up to 150), and sharpness ranges from 0 to 10. Optional pressures are numbers from 0 to 1, one per point."},
+        ],
+    },
+    {
         title: "Vortex",
         entries: [
             {signature: "new Vortex(origin, radius, counterclockwise = false)", description: "Swirls the field around origin into a spiral."},
