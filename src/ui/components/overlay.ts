@@ -1,4 +1,5 @@
 import {css, CSSResultGroup, html, LitElement, TemplateResult} from "lit";
+import {onDialogDismiss} from "../dialog.js";
 
 // Base class for the app's modal overlays (help, keyboard shortcuts,
 // notifications). Provides the scrim, a centered pane, a close button, and the
@@ -15,42 +16,26 @@ export default abstract class Overlay extends LitElement {
 
     open = false;
 
-    private downOnScrim = false;
-    private readonly onKeyDown = (e: KeyboardEvent) => {
-        if (this.open && e.key === "Escape") {
-            this.hide();
-        }
-    };
-
     static styles: CSSResultGroup = css`
-        :host {
-            display: none;
-        }
-
-        :host([open]) {
-            display: block;
-        }
-
-        .scrim {
-            position: fixed;
-            inset: 0;
-            z-index: 10;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+        dialog::backdrop {
             background-color: var(--color-overlay-scrim, rgba(0, 0, 0, 0.4));
             backdrop-filter: var(--overlay-backdrop-filter, blur(6px));
             -webkit-backdrop-filter: var(--overlay-backdrop-filter, blur(6px));
         }
 
+        .pane[open] {
+            display: flex;
+        }
+
         .pane {
-            position: relative;
+            padding: 0;
+            border: 0;
+            flex-direction: column;
             box-sizing: border-box;
             width: 80%;
             max-width: 720px;
-            max-height: 85vh;
-            overflow-y: auto;
-            padding: var(--space-lg, 24px) calc(var(--space-lg, 24px) + 4px);
+            max-height: 85dvh;
+            overflow: hidden;
             background-color: var(--color-pane-bg, rgba(30, 30, 30, 0.85));
             color: var(--color-pane-text, #eeeeee);
             backdrop-filter: var(--pane-backdrop-filter, blur(14px) saturate(135%));
@@ -61,28 +46,54 @@ export default abstract class Overlay extends LitElement {
             line-height: 1.5;
         }
 
+        /* Only the body scrolls, so the heading and close button stay put. */
+        header {
+            flex: none;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 16px var(--space-md, 12px) 0 calc(var(--space-lg, 24px) + 4px);
+        }
+
+        .body {
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-gutter: stable;
+            padding: 0 calc(var(--space-lg, 24px) + 4px) var(--space-lg, 24px);
+        }
+
         .close {
-            position: absolute;
-            top: var(--space-md, 12px);
-            right: var(--space-md, 12px);
-            padding: 0;
+            flex: none;
+            box-sizing: border-box;
+            width: 40px;
+            height: 40px;
+            padding: 8px;
             background: none;
             border: none;
             color: inherit;
-            font-size: 1.8em;
-            line-height: 1;
             cursor: pointer;
             opacity: 0.7;
-            transition: opacity 0.15s linear;
         }
 
-        .close:hover {
-            opacity: 1;
+        @media (hover: hover) {
+            .close:hover { opacity: 1; }
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .pane {
+                transition: opacity 120ms ease, translate 120ms ease;
+            }
+
+            @starting-style {
+                .pane[open] { opacity: 0; translate: 0 6px; }
+            }
         }
 
         h1 {
-            margin: 0 0 var(--space-md, 12px);
+            margin: 4px 0 var(--space-md, 12px);
             font-size: 1.6em;
+            line-height: 1.2;
         }
 
         /* iPhone-size viewports: the 80%-width/20vh-margin sizing above
@@ -93,23 +104,23 @@ export default abstract class Overlay extends LitElement {
             .pane {
                 width: calc(100% - 24px);
                 max-width: none;
-                max-height: calc(100% - 24px);
+                max-height: calc(100dvh - 24px);
             }
         }
     `;
 
-    connectedCallback() {
-        super.connectedCallback();
-        document.addEventListener("keydown", this.onKeyDown);
+    private get dialog() {
+        return this.renderRoot.querySelector("dialog")!;
     }
 
-    disconnectedCallback() {
-        super.disconnectedCallback();
-        document.removeEventListener("keydown", this.onKeyDown);
+    protected firstUpdated() {
+        onDialogDismiss(this.dialog, () => this.hide());
     }
 
-    show() {
+    async show() {
         this.open = true;
+        await this.updateComplete;
+        if (this.open && this.isConnected) this.dialog.showModal();
     }
 
     hide() {
@@ -117,6 +128,7 @@ export default abstract class Overlay extends LitElement {
             return;
         }
         this.open = false;
+        this.dialog.close();
         this.willDismiss();
         this.dispatchEvent(new CustomEvent("dismiss"));
     }
@@ -129,26 +141,15 @@ export default abstract class Overlay extends LitElement {
 
     protected abstract content(): TemplateResult;
 
-    private scrimDown(e: MouseEvent) {
-        this.downOnScrim = e.target === e.currentTarget;
-    }
-
-    private scrimUp(e: MouseEvent) {
-        if (e.target === e.currentTarget && this.downOnScrim) {
-            this.hide();
-        }
-        this.downOnScrim = false;
-    }
-
     render() {
         return html`
-            <div class="scrim" @mousedown=${this.scrimDown} @mouseup=${this.scrimUp}>
-                <div class="pane">
-                    <button class="close" title="Close" @click=${() => this.hide()}>&times;</button>
-                    <h1>${this.heading()}</h1>
-                    ${this.content()}
-                </div>
-            </div>
+            <dialog class="pane" aria-labelledby="heading">
+                <header>
+                    <h1 id="heading">${this.heading()}</h1>
+                    <button type="button" class="close" aria-label="Close" title="Close" @click=${() => this.hide()}><marbling-icon name="close"></marbling-icon></button>
+                </header>
+                <div class="body">${this.content()}</div>
+            </dialog>
         `;
     }
 }

@@ -2,7 +2,7 @@ import {default as ControlsPane, UICommand} from "./panes/controlspane.js";
 import Operation, {InkDeposit} from "../operations/color_operations.js";
 import ToolsPane from "./panes/toolspane.js";
 import ColorPane from "./panes/colorpane.js";
-import ScriptingPane from "./panes/scriptingpane.js";
+import type ScriptingPane from "./panes/scriptingpane.js";
 import Vec2 from "../models/vector.js";
 import MarblingKeyboardUI, {KeyboardShortcut} from "./keyboard.js";
 import CursorOverlay from "./cursor/cursor_overlay.js";
@@ -52,7 +52,8 @@ export default class MarblingUI implements MarblingUIDelegate {
     toolsPane: ToolsPane;
     colorPane: ColorPane;
     controlsPane: ControlsPane;
-    private scriptingPane: ScriptingPane;
+    private scriptingPane?: ScriptingPane;
+    private loadingEditor = false;
     private lastMouseCoord: Vec2 | null = null;
     private mouseDownCoord: Vec2 | null = null;
     private mouseInterval: number = 0;
@@ -62,8 +63,8 @@ export default class MarblingUI implements MarblingUIDelegate {
     private vectorFieldOverlay: VectorFieldOverlay;
     private fpsOverlay: FpsOverlay;
     readonly inkPreviewOverlay: InkPreviewOverlay;
-    private toolbarPanel: Element | null;
-    private cancelZoneActive: boolean = false;
+    private readonly toolbarPanels: HTMLElement[];
+    private cancelTarget: HTMLElement | null = null;
     // Tracks which pointer is drawing (captured on mouseDown) so a second,
     // simultaneous touch can be told apart from it and used for the
     // swipe-to-adjust-parameter gesture below.
@@ -76,11 +77,10 @@ export default class MarblingUI implements MarblingUIDelegate {
     private static readonly SWIPE_STEP_PX = 24;
     private scatterPendingDrops: InkDeposit[] = [];
 
-    constructor(container: HTMLElement, toolsContainer: HTMLElement, optionsContainer: HTMLElement, colorContainer: HTMLElement, textContainer: HTMLElement, parametersContainer: HTMLElement) {
-        this.toolbarPanel = toolsContainer.closest(".marbling-pane");
+    constructor(container: HTMLElement, toolsContainer: HTMLElement, optionsContainer: HTMLElement, colorContainer: HTMLElement, private readonly textContainer: HTMLElement, parametersContainer: HTMLElement) {
+        this.toolbarPanels = [optionsContainer, ...optionsContainer.querySelectorAll<HTMLElement>(".marbling-pane")];
         this.toolsPane = new ToolsPane(toolsContainer);
         this.colorPane = new ColorPane(colorContainer);
-        this.scriptingPane = new ScriptingPane(textContainer);
         this.controlsPane = new ControlsPane(optionsContainer);
         this.controlsPane.uiDelegate = this;
         new ParameterStepperPane(parametersContainer, this.toolsPane.toolParameters, this.toolsPane);
@@ -122,11 +122,10 @@ export default class MarblingUI implements MarblingUIDelegate {
     didPressShortcut(shortcut: KeyboardShortcut): void {
         switch (shortcut) {
             case KeyboardShortcut.S:
-                if (this.keyboardManager.controlDown) {
+                if (this.keyboardManager.controlDown || this.keyboardManager.metaDown) {
                     this._delegate.save();
                 } else {
-                    this.keyboardManager.acceptingNewKeys = false;
-                    this.scriptingPane.getInput(this.didEnterInput.bind(this));
+                    void this.openEditor();
                 }
                 return;
             case KeyboardShortcut.Undo:
@@ -159,7 +158,7 @@ export default class MarblingUI implements MarblingUIDelegate {
                 }
                 return;
             case KeyboardShortcut.F:
-                this.vectorFieldOverlay.toggleVisibility();
+                this.applyCommand(UICommand.ShowField);
                 return;
             case KeyboardShortcut.G:
                 this.fpsOverlay.toggleVisibility();
@@ -213,7 +212,6 @@ export default class MarblingUI implements MarblingUIDelegate {
             }
             case UICommand.SaveSVG: {
                 this._delegate.saveSVG();
-                trackEvent("download-svg");
                 return;
             }
             case UICommand.Undo: {
@@ -227,6 +225,7 @@ export default class MarblingUI implements MarblingUIDelegate {
                 return;
             }
             case UICommand.ShowField: {
+                this.controlsPane.toggleField();
                 this.vectorFieldOverlay.toggleVisibility();
                 return;
             }
@@ -240,8 +239,29 @@ export default class MarblingUI implements MarblingUIDelegate {
                 return;
             }
             case UICommand.ShowScriptEditor: {
-                this.scriptingPane.getInput(this.didEnterInput.bind(this));
+                void this.openEditor();
             }
+        }
+    }
+
+    private async openEditor() {
+        if (this.loadingEditor || this.scriptingPane?.active) {
+            return;
+        }
+        this.keyboardManager.acceptingNewKeys = false;
+        this.loadingEditor = true;
+        try {
+            if (!this.scriptingPane) {
+                const {default: ScriptingPane} = await import("./panes/scriptingpane.js");
+                this.scriptingPane = new ScriptingPane(this.textContainer);
+            }
+            this.scriptingPane.getInput(this.didEnterInput.bind(this));
+        } catch (error) {
+            this.keyboardManager.acceptingNewKeys = true;
+            console.error(error);
+            alert("Could not load the script editor. Check your connection and reload the page.");
+        } finally {
+            this.loadingEditor = false;
         }
     }
 
@@ -277,7 +297,7 @@ export default class MarblingUI implements MarblingUIDelegate {
             const x = e.offsetX;
             const y = e.offsetY;
             this.mouseDownCoord = new Vec2(x, y);
-            this.setCancelZoneActive(false);
+            this.setCancelTarget(null);
             if (this.toolsPane.currentTool === Tool.Spatter) {
                 this.mouseHeldHandler(true);
             }
@@ -291,25 +311,20 @@ export default class MarblingUI implements MarblingUIDelegate {
         }
     }
 
-    // Dragging into the toolbar panel cancels the in-progress operation
-    // instead of committing it where the pointer happens to end up. Plain
-    // DOM boundary events (pointerout/pointerover) can't drive this: the
-    // captured pointer (see setPointerCapture above) keeps delivering move
-    // events to the original target no matter where it travels, and
-    // capture suppresses boundary events for that pointer entirely. So we
-    // hit-test the pointer's viewport coordinates against the toolbar's
-    // bounding rect directly.
-    private isOverToolbar(clientX: number, clientY: number): boolean {
-        if (this.toolbarPanel == null) {
-            return false;
-        }
-        const rect = this.toolbarPanel.getBoundingClientRect();
-        return clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+    // Pointer capture suppresses boundary events. Only the visible panels
+    // have boxes: two on desktop, one shared strip on narrow screens.
+    private toolbarAt(x: number, y: number) {
+        return this.toolbarPanels.find(panel => {
+            const rect = panel.getBoundingClientRect();
+            return rect.width && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+        }) ?? null;
     }
 
-    private setCancelZoneActive(active: boolean) {
-        this.cancelZoneActive = active;
-        this.toolbarPanel?.classList.toggle("drag-cancel-target", active);
+    private setCancelTarget(panel: HTMLElement | null) {
+        if (this.cancelTarget === panel) return;
+        this.cancelTarget?.classList.remove("drag-cancel-target");
+        this.cancelTarget = panel;
+        panel?.classList.add("drag-cancel-target");
     }
 
     private mouseUp(e: PointerEvent) {
@@ -320,8 +335,8 @@ export default class MarblingUI implements MarblingUIDelegate {
         if (this.mouseDownCoord == null || e.pointerId !== this.primaryPointerId) {
             return;
         }
-        const wasCancelled = this.cancelZoneActive;
-        this.setCancelZoneActive(false);
+        const wasCancelled = e.type === "pointercancel" || this.toolbarAt(e.clientX, e.clientY) !== null;
+        this.setCancelTarget(null);
         if (wasCancelled) {
             this.scatterPendingDrops = [];
             this.inkPreviewOverlay.setScatterPreview(null);
@@ -414,18 +429,19 @@ export default class MarblingUI implements MarblingUIDelegate {
         const y = e.offsetY;
         this.lastMouseCoord = new Vec2(x, y);
         if (this.mouseDownCoord != null) {
-            this.setCancelZoneActive(this.isOverToolbar(e.clientX, e.clientY));
+            if (e.pointerId !== this.primaryPointerId) return;
+            this.setCancelTarget(this.toolbarAt(e.clientX, e.clientY));
         }
     }
 
-    private mouseOut(e: PointerEvent) {
+    private mouseOut(e?: PointerEvent) {
         this.scatterPendingDrops = [];
         this.inkPreviewOverlay.setScatterPreview(null);
         this.mouseDownCoord = null;
         this.lastMouseCoord = null;
         this.primaryPointerId = null;
         this.secondaryPointerId = null;
-        this.setCancelZoneActive(false);
+        this.setCancelTarget(null);
     }
 
     // A second finger touching down while the first draws adjusts the
@@ -447,7 +463,7 @@ export default class MarblingUI implements MarblingUIDelegate {
     private mouseHeldHandler(force: boolean = false) {
         switch (this.toolsPane.currentTool) {
             case Tool.Spatter:
-                if (this.mouseDownCoord != null && !this.cancelZoneActive) {
+                if (this.mouseDownCoord != null && !this.cancelTarget) {
                     const dropRadius = this.toolsPane.toolParameters.forTool(Tool.Spatter)['dropRadius'];
                     const scatterRadius = this.toolsPane.toolParameters.forTool(Tool.Spatter)['scatterRadius'];
                     const currentColor = this.colorPane.currentColor;

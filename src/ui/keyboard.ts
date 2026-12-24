@@ -24,7 +24,7 @@ export enum KeyboardShortcut {
     Redo = 20,
     X = 21,
     ToggleFullscreen = 22,
-    G = 23
+    G = 23,
 }
 
 export const keyMapping: { [key: string]: KeyboardShortcut } = {
@@ -85,8 +85,14 @@ export default class MarblingKeyboardUI {
 
     }
 
+    private handlesShortcuts(event: KeyboardEvent) {
+        // The help dialog lives in a shadow root, so inspect the full path.
+        return this.acceptingNewKeys && !event.defaultPrevented &&
+            !event.composedPath().some(node => node instanceof HTMLDialogElement && node.open);
+    }
+
     keyWasPressed(event: KeyboardEvent) {
-        if (!this.acceptingNewKeys) {
+        if (!this.handlesShortcuts(event)) {
             return;
         }
         const shortcut = keyMapping[event.key];
@@ -99,6 +105,8 @@ export default class MarblingKeyboardUI {
         this.controlDown = e.ctrlKey;
         this.altDown = e.altKey;
         this.metaDown = e.metaKey;
+
+        if (!this.handlesShortcuts(e)) return;
 
         const commandDown = this.controlDown || this.metaDown;
         const key = e.key.toLowerCase();

@@ -39,3 +39,178 @@ test("incremental preview matches replay after undo, redo and reload", async ({p
     await page.locator(".undo").click();
     await expectHistory(page, 1);
 });
+
+test("editor loads on demand, executes a batch and retains edits", async ({page}) => {
+    const editor = page.locator(".cm-content");
+    await expect(editor).toHaveCount(0);
+    await page.locator(".show-script-editor").click();
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.insertText("return [300,400].map(x => new InkDropOperation(new Vec2(x,300),30,colorSets[0][0]));");
+    await page.locator(".run-button").click();
+    await expectHistory(page, 2);
+    await page.keyboard.press("s");
+    await expect(editor).toBeVisible();
+    await expect(editor).toContainText("300,400");
+    await page.locator("#operations-input .close-button").click();
+    await expect(editor).toBeHidden();
+});
+
+test("help dialog renders fully and keeps its close button visible while scrolling", async ({page}) => {
+    await page.locator(".help").click();
+    const dialog = page.locator("marbling-help-dialog");
+    // The last shortcut and the About section come after static icons in the template.
+    await expect(dialog.locator(".shortcut")).toHaveCount(18);
+    const about = dialog.locator(".about");
+    await about.scrollIntoViewIfNeeded();
+    await expect(about).toBeInViewport();
+    await expect(dialog.locator(".close")).toBeInViewport({ratio: 1});
+    await dialog.locator(".close").click();
+    await expect(dialog.locator(".pane")).toBeHidden();
+});
+
+test("nested dialogs dismiss one at a time and keep shortcuts off the canvas", async ({page}) => {
+    await page.mouse.click(300, 300);
+    await expectHistory(page, 1);
+    await page.keyboard.press("s");
+    const editor = page.locator("#operations-input");
+    await expect(editor).toBeVisible();
+    await expect(editor.locator(".cm-content")).toBeFocused();
+    await page.keyboard.type("abc");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expectHistory(page, 1);
+    const examples = editor.locator(".examples-button");
+    await examples.focus();
+    await page.keyboard.press("Enter");
+    const picker = page.getByRole("dialog", {name: "Load example"});
+    await expect(picker).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await expect(examples).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
+    await page.locator(".help").click();
+    await page.keyboard.press("v");
+    await expect(page.locator(".drop-tool")).toHaveAttribute("aria-pressed", "true");
+    await page.mouse.click(4, 4);
+    await expect(page.locator("marbling-help-dialog .pane")).toBeHidden();
+    await expectHistory(page, 1);
+});
+
+test("tool settings follow the selected tool across layout changes and scrolling", async ({page}) => {
+    await page.emulateMedia({reducedMotion: "reduce"});
+    const tool = page.locator(".circular-tine-tool");
+    const panel = page.locator("#tool-parameters");
+    const toolbar = page.locator("#marbling-tools");
+    const strip = page.locator("#toolbar-layout");
+    await tool.click();
+    await expect(tool).toHaveAttribute("aria-pressed", "true");
+    await expect(panel).toBeVisible();
+    await expect.poll(async () => {
+        const box = await panel.boundingBox();
+        return Math.round((await toolbar.boundingBox()).x - box.x - box.width);
+    }).toBe(8);
+    await page.setViewportSize({width: 320, height: 640});
+    await expect(panel).toBeInViewport({ratio: 1});
+    await expect.poll(async () => {
+        const box = await panel.boundingBox();
+        return Math.round((await strip.boundingBox()).y - box.y - box.height);
+    }).toBe(8);
+    await strip.evaluate(el => el.scrollLeft = 240);
+    await expect.poll(async () => Math.round((await panel.boundingBox()).x)).toBe(8);
+    await page.mouse.click(100, 200);
+    await expect(panel).toBeVisible();
+    await tool.click();
+    await expect(panel).toBeHidden();
+    await page.keyboard.press("f");
+    await expect(page.locator(".show-field")).toHaveAttribute("aria-pressed", "true");
+});
+
+test.describe("touch controls", () => {
+    test.use({hasTouch: true, viewport: {width: 320, height: 640}});
+
+    test("tap to adjust a parameter, draw and open the narrow editor", async ({page}) => {
+        const panel = page.locator("#tool-parameters");
+        const increase = panel.getByRole("button", {name: "Increase radius"});
+        const value = panel.locator(".stepper-row:visible .value").first();
+        const initial = await value.textContent();
+        await increase.tap();
+        await expect(value).not.toHaveText(initial);
+        await page.touchscreen.tap(160, 220);
+        await expectHistory(page, 1);
+        await expect(panel).toBeVisible();
+        await page.locator(".show-script-editor").tap();
+        const editor = page.locator("#operations-input");
+        await expect(editor.locator(".close-button")).toBeInViewport({ratio: 1});
+        await editor.locator(".close-button").tap();
+        await expect(editor).toBeHidden();
+    });
+});
+
+test("tool hints follow hover, focus and keyboard selection", async ({page}) => {
+    const tool = page.getByRole("button", {name: "Wavy tine", exact: true});
+    const tip = page.getByRole("tooltip");
+    await expect(tool.locator("kbd")).toBeVisible();
+    await expect(tool).toHaveAttribute("aria-keyshortcuts", "W");
+    await tool.hover();
+    await expect(tip).toContainText("in waves");
+    await page.keyboard.press("Escape");
+    await expect(tip).toHaveCount(0);
+    await page.mouse.move(100, 100);
+    // WebKit can skip buttons in its default Tab order.
+    await page.keyboard.press("Tab");
+    await tool.focus();
+    await expect(tip).toContainText("Wavy tine");
+    await page.keyboard.press("w");
+    await expect(page.locator(".active-tool-name")).toHaveText("Wavy tine");
+    await page.setViewportSize({width: 375, height: 700});
+    await expect(tool.locator("kbd")).toBeHidden();
+    await page.locator(".vortex-tool").click();
+    await expect(page.locator(".active-tool-name")).toHaveText("Vortex");
+    await expect(page.locator(".tool-hint")).toBeVisible();
+});
+
+test("floating desktop controls fit a laptop and both cancel drags", async ({page}) => {
+    await page.setViewportSize({width: 1280, height: 720});
+    const drawing = page.locator("#marbling-tools");
+    const actions = page.locator("#options");
+    for (const panel of [drawing, actions]) {
+        await expect(panel).toBeInViewport({ratio: 1});
+        expect(await panel.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
+        const box = await panel.boundingBox();
+        await page.mouse.move(500,350);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width/2,box.y + box.height/2);
+        await expect(panel).toHaveClass(/drag-cancel-target/);
+        await page.mouse.up();
+        await expect(panel).not.toHaveClass(/drag-cancel-target/);
+        await expectHistory(page,0);
+    }
+    await page.mouse.click(500,350);
+    await expectHistory(page,1);
+    await drawing.locator(".undo").click();
+    await expectHistory(page,0);
+    await actions.locator(".help").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("marbling-help-dialog .pane")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(actions.locator(".help")).toBeFocused();
+});
+
+test.describe("tablet toolbars", () => {
+    test.use({hasTouch:true, viewport:{width:701,height:640}});
+    test("settings stay clear of the action bar and merge into a single strip on mobile", async ({page}) => {
+        await page.locator(".spatter-tool").tap();
+        const settings = page.locator("#tool-parameters");
+        const actions = page.locator("#options");
+        await expect.poll(async () => {
+            const a = await actions.boundingBox(), b = await settings.boundingBox();
+            return a.y + a.height <= b.y || a.x + a.width <= b.x;
+        }).toBe(true);
+        await page.setViewportSize({width:375,height:660});
+        const strip = page.locator("#toolbar-layout");
+        await expect(strip).toBeInViewport({ratio:1});
+        await strip.locator(".help").tap();
+        await expect(page.locator("marbling-help-dialog .pane")).toBeVisible();
+    });
+});

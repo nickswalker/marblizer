@@ -16,7 +16,7 @@ type Renderer = VectorRenderer | WebGPURenderer;
 addEventListener('DOMContentLoaded', async function () {
     let marblingWorkspace = document.getElementById("workspace")!;
     let toolsPane = document.getElementById("tools")!;
-    let optionsPane = document.getElementById("options")!;
+    let optionsPane = document.getElementById("toolbar-layout")!;
     let colorsPane = document.getElementById("colors")!;
     let operationsInput = document.getElementById("operations-input")!;
     let parametersPane = document.getElementById("tool-parameters")!;
@@ -81,7 +81,7 @@ addEventListener('DOMContentLoaded', async function () {
             return;
         }
         const onGpu = active === gpu;
-        backendButton.classList.toggle("active", onGpu);
+        backendButton.setAttribute("aria-pressed", String(onGpu));
         backendButton.title = onGpu
             ? "Rendering backend: GPU (WebGPU) — click to switch to the vector renderer"
             : "Rendering backend: vector — click to switch to the GPU (WebGPU) renderer";

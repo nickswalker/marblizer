@@ -34,9 +34,11 @@ export default class DiscardChangesDialog extends Overlay {
                 cursor: pointer;
             }
 
-            button:hover {
-                border-color: var(--color-button-hover-border, gray);
-                background-color: var(--color-button-hover-bg, rgba(255, 255, 255, 0.1));
+            @media (hover: hover) {
+                button:hover {
+                    border-color: var(--color-button-hover-border, gray);
+                    background-color: var(--color-button-hover-bg, rgba(255, 255, 255, 0.1));
+                }
             }
 
             button.primary {

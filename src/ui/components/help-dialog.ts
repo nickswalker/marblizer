@@ -1,6 +1,7 @@
 import {css, html, TemplateResult} from "lit";
 import Overlay from "./overlay.js";
 import {Tool} from "../tools.js";
+import type {IconName} from "../icons.js";
 import {toolKeys} from "../keyboard.js";
 import {Shortcut, shortcutSections} from "../shortcuts.js";
 
@@ -8,16 +9,16 @@ interface ToolHelp {
     tool: Tool;
     name: string;
     description: string;
-    icon: string;
+    icon: IconName;
 }
 
 const tools: ToolHelp[] = [
-    {tool: Tool.Drop, name: "Ink drop", icon: "media/images/drop.svg", description: "Click to drop a disc of ink. It pushes the existing ink outward, the way a real drop spreads on water. Hold Shift to lay ink down without displacing what's underneath."},
-    {tool: Tool.Spatter, name: "Spatter", icon: "media/images/spatter.svg", description: "Press and drag to fling a scatter of small droplets across the surface."},
-    {tool: Tool.TineLine, name: "Line tine", icon: "media/images/tine-line.svg", description: "Drag to rake a straight comb through the ink, dragging the pattern along with it."},
-    {tool: Tool.WavyLine, name: "Wavy tine", icon: "media/images/wavy-tine.svg", description: "Like the line tine, but the rake follows a wave for a rippled comb."},
-    {tool: Tool.CircularTine, name: "Circular tine", icon: "media/images/circular-tine.svg", description: "Drag out from a center point to rake the ink around a circle. Drag above center to spin one way, below for the other — arrows on the cursor show which."},
-    {tool: Tool.Vortex, name: "Vortex", icon: "media/images/vortex.svg", description: "Drag to swirl the ink around a point into a spiral. Drag above center to spin one way, below for the other — arrows on the cursor show which."},
+    {tool: Tool.Drop, name: "Ink drop", icon: "drop", description: "Click to drop a disc of ink. It pushes the existing ink outward, the way a real drop spreads on water. Hold Shift to lay ink down without displacing what's underneath."},
+    {tool: Tool.Spatter, name: "Spatter", icon: "spatter", description: "Press and drag to fling a scatter of small droplets across the surface."},
+    {tool: Tool.TineLine, name: "Line tine", icon: "line-tine", description: "Drag to rake a straight comb through the ink, dragging the pattern along with it."},
+    {tool: Tool.WavyLine, name: "Wavy tine", icon: "wavy-tine", description: "Like the line tine, but the rake follows a wave for a rippled comb."},
+    {tool: Tool.CircularTine, name: "Circular tine", icon: "circular-tine", description: "Drag out from a center point to rake the ink around a circle. Drag above center to spin one way, below for the other — arrows on the cursor show which."},
+    {tool: Tool.Vortex, name: "Vortex", icon: "vortex", description: "Drag to swirl the ink around a point into a spiral. Drag above center to spin one way, below for the other — arrows on the cursor show which."},
 ];
 
 function keyFor(tool: Tool): string | undefined {
@@ -51,20 +52,21 @@ export default class HelpDialog extends Overlay {
             }
 
             .tool .name {
-                flex: 0 0 7.5em;
+                flex: 0 0 11em;
                 display: flex;
                 align-items: center;
                 gap: var(--space-sm, 8px);
                 font-weight: 600;
             }
 
-            .tool .name img {
-                width: 1.3em;
-                height: 1.3em;
+            .tool .name marbling-icon {
+                width: 1.6em;
+                height: 1.6em;
                 flex: none;
             }
 
-            h2 ion-icon {
+            h2 marbling-icon {
+                display: inline-block;
                 width: 1em;
                 height: 1em;
                 vertical-align: -0.15em;
@@ -177,7 +179,7 @@ export default class HelpDialog extends Overlay {
                     return html`
                         <li class="tool">
                             <div class="name">
-                                <img src="${tool.icon}" alt="" aria-hidden="true">
+                                <marbling-icon name="${tool.icon}"></marbling-icon>
                                 ${tool.name}${key ? html`<kbd>${key.toUpperCase()}</kbd>` : ""}
                             </div>
                             <div class="desc">${tool.description}</div>
@@ -197,11 +199,11 @@ export default class HelpDialog extends Overlay {
 
             <h2>Color</h2>
             <p>
-                The two swatches at the bottom-left set the foreground and
+                The two swatches next to the tools set the foreground and
                 background ink. Recently used colors collect just beneath them.
             </p>
 
-            <h2><ion-icon name="code-slash-outline" aria-hidden="true"></ion-icon> Scripting</h2>
+            <h2><marbling-icon name="code"></marbling-icon> Scripting</h2>
             <p>
                 Open the script editor to drive operations with a small
                 JavaScript API, then share a composition as a URL straight from

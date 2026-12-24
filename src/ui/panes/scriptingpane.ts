@@ -2,19 +2,19 @@
 import {tutorialProgram} from "../../scripting/example_scripts.js";
 import {showNotification} from "../components/notification.js";
 import {basicSetup, EditorView} from "codemirror";
-import {Compartment, EditorState} from "@codemirror/state";
+import {EditorState} from "@codemirror/state";
 import {javascript} from "@codemirror/lang-javascript";
-import { solarizedDark } from 'cm6-theme-solarized-dark'
+import {solarizedDark} from "cm6-theme-solarized-dark";
+import {onDialogDismiss} from "../dialog.js";
 import {downloadText} from "../../util/download.js";
 import ApiDocsDialog from "../components/api-docs-dialog.js";
 import ExamplesDialog from "../components/examples-dialog.js";
 import DiscardChangesDialog from "../components/discard-changes-dialog.js";
 
 export default class ScriptingPane {
-    container: HTMLElement;
-    modal: HTMLElement;
+    private modal: HTMLDialogElement;
     callback!: (input: string | null) => void;
-    active: boolean = false;
+    get active() { return this.modal.open; }
     private codeMirror: EditorView;
     private runButton: HTMLElement;
     private dismissButton: HTMLElement;
@@ -27,15 +27,13 @@ export default class ScriptingPane {
     private apiDocsDialog: ApiDocsDialog;
     private examplesDialog: ExamplesDialog;
     private discardChangesDialog: DiscardChangesDialog;
-    private downOnContainer: boolean = false;
     // Tracks the doc as of the last time it was set programmatically (initial
     // seed, file upload, or example load), so loading another example can
     // tell whether the user has typed anything worth offering to save.
     private baselineDoc: string = tutorialProgram;
 
     constructor(element: HTMLElement) {
-        this.container = element.parentElement!;
-        this.modal = element;
+        this.modal = element as HTMLDialogElement;
         this.dismissButton = <HTMLElement>element.querySelector(".close-button")!;
         this.runButton = <HTMLElement>element.querySelector(".run-button")!;
         this.getURL = <HTMLElement>element.querySelector(".get-url-button")!;
@@ -45,15 +43,14 @@ export default class ScriptingPane {
         this.examplesButton = <HTMLElement>element.querySelector(".examples-button")!;
         this.codeMirror = new EditorView({
             parent: <HTMLElement>element.querySelector(".input-container")!,
-            state: EditorState.create({ doc: tutorialProgram,             extensions: [basicSetup, solarizedDark, javascript()]}),
-
+            state: EditorState.create({doc: tutorialProgram, extensions: [basicSetup, solarizedDark, javascript()]}),
         });
 
         this.fileInput = document.createElement("input");
         this.fileInput.type = "file";
         this.fileInput.accept = ".js,text/javascript";
         this.fileInput.style.display = "none";
-        document.body.appendChild(this.fileInput);
+        this.modal.appendChild(this.fileInput);
         this.fileInput.onchange = this.didChooseFile.bind(this);
 
         this.apiDocsDialog = new ApiDocsDialog();
@@ -72,46 +69,23 @@ export default class ScriptingPane {
         this.downloadButton.onclick = this.didClickDownload.bind(this);
         this.apiDocsButton.onclick = this.didClickApiDocs.bind(this);
         this.examplesButton.onclick = this.didClickExamples.bind(this);
-        this.container.onmouseup = this.upContainer.bind(this);
-        this.container.onmousedown = this.downContainer.bind(this);
+        onDialogDismiss(this.modal, () => this.didClickDismiss());
     }
 
     getInput(callback: (input: string | null) => void) {
         this.callback = callback;
-        this.show();
+        this.modal.showModal();
+        this.codeMirror.focus();
+        this.codeMirror.requestMeasure();
     }
 
-    hide() {
-        this.active = false;
-        this.container.style.visibility = "hidden";
-        this.container.style.display = "none";
-    }
-
-    show() {
-        this.active = true;
-        this.container.removeAttribute("style");
-    }
-
-    private downContainer(event: MouseEvent) {
-        this.downOnContainer = event.target == this.container;
-    }
-
-    private upContainer(event: MouseEvent) {
-        if (event.target == this.container && this.downOnContainer) {
-            this.hide();
-            this.callback(null);
-        }
-        this.downOnContainer = false;
-
-    }
-
-    private didClickConfirm(event: MouseEvent) {
-        this.hide();
+    private didClickConfirm() {
+        this.modal.close();
         this.callback(this.codeMirror.state.doc.toString());
     }
 
-    private didClickDismiss(event: MouseEvent) {
-        this.hide();
+    private didClickDismiss() {
+        this.modal.close();
         this.callback(null);
     }
 

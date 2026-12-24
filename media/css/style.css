@@ -24,7 +24,7 @@
 
     --radius: 4px;
 
-    --font-ui: sans-serif;
+    --font-ui: system-ui, sans-serif;
 }
 
 html {
@@ -94,36 +94,72 @@ canvas {
 TOOL PANE
  */
 
-#marbling-tools {
-    padding: var(--space-md);
-    padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
-    order: 1;
-    display: flex;
-    flex-direction: column;
+#toolbar-layout {
+    display: contents;
+}
+
+#marbling-tools, #options {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 0;
-    max-width: 55px;
+    top: var(--space-md);
+    display: flex;
+    align-items: center;
+    padding: var(--space-sm);
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+    overscroll-behavior: contain;
+}
+
+#marbling-tools {
+    flex-direction: column;
+    right: var(--space-md);
+    width: 60px;
+    max-height: calc(100dvh - 40px);
     overflow-y: auto;
+    anchor-name: --toolbar;
+}
+
+#marbling-tools > * {
+    flex: none;
 }
 
 #marbling-tools .button-section {
     flex-direction: column;
-
-    align-content: center;
     align-items: center;
 }
 
-#marbling-tools.drag-cancel-target {
-    box-shadow: inset 0 0 0 3px var(--color-accent);
-    background-color: var(--color-accent-translucent);
+#marbling-tools hr {
+    margin: var(--space-sm) 0;
 }
 
-#marbling-colors {
+#options {
+    left: var(--space-md);
+}
+
+#options button, #history button {
+    flex: none;
+    height: 38px;
+    width: 38px;
+}
+
+#options .group-start {
+    margin-left: 17px;
+    position: relative;
+    overflow: visible;
+}
+
+#options .group-start::before {
+    content: "";
     position: absolute;
-    left: 0;
-    bottom: 0;
+    left: -11px;
+    height: 24px;
+    top: calc(50% - 12px);
+    border-left: 1px solid var(--color-divider);
+    pointer-events: none;
+}
+
+#toolbar-layout.drag-cancel-target, #toolbar-layout .drag-cancel-target {
+    box-shadow: inset 0 0 0 3px var(--color-accent);
+    background-color: var(--color-accent-translucent);
 }
 
 hr {
@@ -152,6 +188,7 @@ BUTTONS
     width: 44px;
     vertical-align: middle;
     border: 2px solid transparent;
+    border-radius: var(--radius);
     padding: 3px;
     box-sizing: border-box;
     display: flex;
@@ -162,19 +199,17 @@ BUTTONS
     color: inherit;
 }
 
-.button-section button:hover {
-    border: 2px solid var(--color-button-hover-border);
-    background-color: var(--color-button-hover-bg);
+@media (hover: hover) {
+    .button-section button:enabled:not([aria-pressed="true"]):hover,
+    #tool-parameters .stepper-row button:enabled:hover {
+        border-color: var(--color-button-hover-border);
+        background-color: var(--color-button-hover-bg);
+    }
 }
 
-.button-section button.disabled {
+.button-section button:disabled {
     opacity: 0.35;
     cursor: default;
-}
-
-.button-section button.disabled:hover {
-    border-color: transparent;
-    background-color: transparent;
 }
 
 .button-section button:focus-visible {
@@ -182,26 +217,28 @@ BUTTONS
     outline: none;
 }
 
-.button-section .active {
+.button-section button[aria-pressed="true"] {
     border: 2px solid var(--color-accent);
     background-color: var(--color-accent-translucent);
 }
 
-.button-section button img {
-    width: 100%;
-    height: 100%;
-    min-width: 32px;
-    min-height: 32px;
-    object-fit: contain;
+.button-section button marbling-icon {
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: auto;
+    flex: none;
 }
 
-.button-section button ion-icon {
-    width: 100%;
-    height: 100%;
-    min-width: 32px;
-    min-height: 32px;
-    color: currentColor;
-    --ionicon-stroke-width: 32px;
+/* The marbling tools are the primary controls, so they get larger icons than
+   the utility buttons below them. */
+#tools button {
+    height: 44px;
+}
+
+#tools button marbling-icon {
+    width: 30px;
+    height: 30px;
 }
 
 /*
@@ -213,7 +250,6 @@ COLORS
     flex-direction: column;
     align-items: center;
     align-content: center;
-    margin-bottom: var(--space-md);
 }
 
 #color-inputs {
@@ -261,8 +297,21 @@ input.background {
     border: 0;
 }
 
-#recent-colors {
-    flex-flow: row wrap;
+/* Five swatches in two full rows: two on top, three below. */
+#marbling-tools #recent-colors {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    width: 100%;
+}
+
+#recent-colors button {
+    grid-column: span 2;
+    width: auto;
+    border-radius: 0;
+}
+
+#recent-colors button:nth-child(-n+2) {
+    grid-column: span 3;
 }
 
 button[class^="swatch"] {
@@ -273,32 +322,25 @@ button[class^="swatch"] {
 }
 
 #logo {
-    margin-top: auto;
+    align-self: center;
+    line-height: 0;
+    margin: 0 10px 0 4px;
 }
 
 /*
 MODAL
  */
 
-.modal-container {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    top: 0;
+#operations-input::backdrop {
     background-color: var(--color-overlay-scrim);
     backdrop-filter: var(--overlay-backdrop-filter);
     -webkit-backdrop-filter: var(--overlay-backdrop-filter);
-    z-index: 5;
-    display: flex;
-    flex-flow: row;
-    align-items: center;
-    justify-content: center;
 }
 
 .center-pane {
     width: 80%;
     height: 80%;
-    min-height: 200px;
+    max-height: calc(100dvh - 24px);
     max-width: 800px;
     box-shadow: rgba(30, 30, 30, 0.1) 0 2px 10px;
 }
@@ -306,6 +348,15 @@ MODAL
 /* Operations input*/
 
 #operations-input {
+    position: fixed;
+    box-sizing: border-box;
+    border: 0;
+    padding: 0;
+    overflow: hidden;
+    container-type: inline-size;
+}
+
+#operations-input[open] {
     display: flex;
     flex-direction: column;
 }
@@ -315,18 +366,56 @@ MODAL
     min-height: 0;
 }
 
-#operations-input .CodeMirror {
+#operations-input .cm-editor {
     height: 100%;
+}
+
+#operations-input .cm-scroller {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+#operations-input .button-section {
+    flex: none;
+    flex-wrap: wrap;
+}
+
+@container (width < 308px) {
+    #operations-input .button-section {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    #operations-input .button-section button {
+        width: 100%;
+        height: 40px;
+    }
+
+    #operations-input .close-button {
+        grid-column: -2;
+    }
 }
 
 /*
 TOOL PARAMETER STEPPER
  */
 
+#tools [aria-pressed="true"] {
+    anchor-name: --tool;
+}
+
 #tool-parameters {
     position: fixed;
+    inset: auto;
+    margin: 0;
+    border: none;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    overscroll-behavior: contain;
     z-index: 3;
-    display: flex;
+    display: none;
     flex-direction: column;
     gap: var(--space-xs);
     width: max-content;
@@ -338,22 +427,65 @@ TOOL PARAMETER STEPPER
     color: var(--color-pane-text);
     backdrop-filter: var(--pane-backdrop-filter);
     -webkit-backdrop-filter: var(--pane-backdrop-filter);
-    /* Rapid +/- taps otherwise register as a double-tap on iOS Safari,
-       which zooms the page even with user-scalable=no in the viewport meta
-       (recent iOS ignores that for accessibility). touch-action overrides
-       the double-tap-to-zoom gesture specifically. */
     touch-action: manipulation;
     box-shadow: rgba(30, 30, 30, 0.3) 0 2px 10px;
-    opacity: 0;
-    transform: scale(0.92);
-    pointer-events: none;
-    transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
 #tool-parameters.open {
-    opacity: 1;
-    transform: scale(1);
-    pointer-events: auto;
+    display: flex;
+}
+
+/* Align to the active button. If the panel would
+   run off the far edge, pin it to that edge instead. */
+#tool-parameters.anchored {
+    position-anchor: --tool;
+    right: calc(anchor(--toolbar left) + 8px);
+    top: max(var(--panel-top, 8px), anchor(--tool top));
+    position-try-fallbacks: --bottom-edge;
+}
+
+/* Keep the first tool's settings below the action bar on narrow desktops. */
+@media (700px < width <= 800px) {
+    #tool-parameters {
+        --panel-top: 80px;
+    }
+}
+
+@position-try --bottom-edge {
+    top: auto;
+    bottom: 8px;
+}
+
+@position-try --right-edge {
+    left: auto;
+    right: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #operations-input {
+        transition: opacity 120ms ease, translate 120ms ease;
+    }
+
+    #tool-parameters {
+        transition: opacity 120ms ease, translate 120ms ease,
+                    display 120ms allow-discrete, overlay 120ms allow-discrete;
+    }
+
+    #tool-parameters:not(.open) {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    @starting-style {
+        #tool-parameters.open, #operations-input[open] {
+            opacity: 0;
+            translate: 0 5px;
+        }
+    }
+}
+
+#tool-parameters .stepper-row[hidden] {
+    display: none;
 }
 
 #tool-parameters .stepper-row {
@@ -405,11 +537,6 @@ TOOL PARAMETER STEPPER
     cursor: pointer;
 }
 
-#tool-parameters .stepper-row button:hover {
-    border-color: var(--color-button-hover-border);
-    background-color: var(--color-button-hover-bg);
-}
-
 #tool-parameters .stepper-row button:disabled {
     opacity: 0.35;
     cursor: default;
@@ -419,14 +546,50 @@ TOOL PARAMETER STEPPER
 NARROW / PORTRAIT LAYOUT
  */
 
+@media (pointer: coarse) {
+    #options button,
+    #history button,
+    #tool-parameters .stepper-row button,
+    #operations-input .button-section button {
+        height: 44px;
+        min-width: 44px;
+    }
+}
+
 @media (max-width: 700px) {
+    #tool-parameters {
+        max-height: calc(100dvh - 90px - env(safe-area-inset-bottom));
+    }
+
+    #tool-parameters.anchored {
+        inset: auto;
+        bottom: calc(anchor(--toolbar top) + 8px);
+        left: max(8px, anchor(--tool left));
+        position-try-fallbacks: --right-edge;
+    }
+
+    #toolbar-layout button.tool {
+        flex: none;
+        scroll-snap-align: start;
+    }
+
     .center-pane {
         width: calc(100% - 24px);
         height: calc(100% - 24px);
         max-width: none;
     }
 
-    #marbling-tools {
+    #marbling-tools, #options {
+        display: contents;
+        anchor-name: none;
+    }
+
+    #toolbar-layout {
+        display: flex;
+        anchor-name: --toolbar;
+        position: absolute;
+        padding: var(--space-md);
+        overscroll-behavior: contain;
         flex-direction: row;
         align-items: center;
         top: auto;
@@ -437,6 +600,8 @@ NARROW / PORTRAIT LAYOUT
         max-height: calc(72px + env(safe-area-inset-bottom));
         padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
         overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: var(--space-md);
         overflow-y: hidden;
     }
 
@@ -444,8 +609,22 @@ NARROW / PORTRAIT LAYOUT
         flex-direction: row;
     }
 
+    /* Full-size touch targets */
+    #history button, #options button {
+        width: 44px;
+        height: 44px;
+    }
+
+    #options .group-start::before { display: none; }
+
+    #options .group-start, #options .save-image {
+        margin-left: var(--space-sm);
+    }
+
     #marbling-tools hr.tools-divider {
-        width: 1px;
+        border: none;
+        border-left: 1px solid var(--color-divider);
+        width: 0;
         height: 80%;
         margin: 0 var(--space-sm);
     }
@@ -453,7 +632,6 @@ NARROW / PORTRAIT LAYOUT
     #colors {
         flex-direction: row;
         align-items: center;
-        margin-bottom: 0;
         gap: var(--space-sm);
     }
 
@@ -483,12 +661,13 @@ NARROW / PORTRAIT LAYOUT
         right: auto;
     }
 
-    #recent-colors {
-        flex-wrap: nowrap;
+    #marbling-tools #recent-colors {
+        display: flex;
+        width: auto;
         height: 32px;
     }
 
-    button[class^="swatch"] {
+    #recent-colors button {
         flex: none;
         width: 20px;
     }
@@ -496,4 +675,68 @@ NARROW / PORTRAIT LAYOUT
     #logo {
         display: none;
     }
+}
+
+#tools button {
+    position: relative;
+}
+
+#tools kbd, .tool-tip kbd {
+    display: none;
+    font: 600 10px/1 var(--font-ui);
+    opacity: .8;
+}
+
+@media (min-width: 701px) and (pointer: fine) {
+    #tools kbd {
+        display: block;
+        position: absolute;
+        bottom: 2px;
+        right: 3px;
+    }
+
+    #tools button marbling-icon {
+        width: 27px;
+        height: 27px;
+        translate: -2px -2px;
+    }
+
+    .tool-tip kbd {
+        display: block;
+        border: 1px solid var(--color-divider);
+        padding: 3px 5px;
+        border-radius: var(--radius);
+    }
+}
+
+.tool-tip {
+    position: fixed;
+    z-index: 4;
+    pointer-events: none;
+    box-sizing: border-box;
+    width: min(216px, 100vw - 16px);
+    padding: 10px 12px;
+    background: rgb(30 30 30 / 96%);
+    color: var(--color-pane-text);
+    border-radius: var(--radius);
+    box-shadow: 0 2px 10px #0003;
+    font: 13px/1.4 var(--font-ui);
+}
+
+.tool-tip strong {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-xs);
+}
+
+.active-tool-name {
+    font: 600 13px/1.4 var(--font-ui);
+    padding: 0 2px 5px;
+    border-bottom: 1px solid var(--color-divider);
+}
+
+#tool-parameters .tool-hint {
+    max-width: 180px;
+    font: 13px/1.4 var(--font-ui);
 }

@@ -1,12 +1,8 @@
 import ToolParameters, {descriptionFor, guideFor, parameterKeysFor, Tool} from "../tools.js";
-import ToolsPane from "./toolspane.js";
+import ToolsPane, {toolHints} from "./toolspane.js";
 
 // Most parameters a tool can have at once; bump this if a tool ever needs more.
 const MAX_PARAMETER_ROWS = 3;
-
-// Must match the "narrow/portrait" breakpoint in style.css, which is what
-// flips the toolbar from a right-edge column to a bottom-edge row.
-const NARROW_LAYOUT_QUERY = "(max-width: 700px)";
 
 // Touch/non-keyboard affordance for the parameters that are otherwise only
 // reachable via mouse-wheel or arrow keys (drop radius, comb spacing, etc).
@@ -17,25 +13,34 @@ const NARROW_LAYOUT_QUERY = "(max-width: 700px)";
 // active (rather than a permanently-reserved strip in the toolbar), opening
 // away from whichever screen edge the toolbar itself is docked to: beside
 // the button for the right-edge desktop column, above it for the
-// bottom-edge mobile row. Hidden entirely for tools with no parameters
-// (e.g. Vortex).
+// bottom-edge mobile row. Tools without settings show a gesture hint.
 export default class ParameterStepperPane {
     private toolParameters: ToolParameters;
     private toolsPane: ToolsPane;
     private panel: HTMLElement;
+    private hint = document.createElement("small");
+    private heading = document.createElement("strong");
+
     private currentTool: Tool = Tool.Drop;
-    private isOpen: boolean = false;
+    private isOpen = false;
+    private readonly nativePopover = "showPopover" in HTMLElement.prototype;
+    private readonly anchored = this.nativePopover && CSS.supports("position-try-fallbacks: --edge")
+        && CSS.supports("top: anchor(--tool top)");
 
     private rows: { row: HTMLElement, label: HTMLElement, value: HTMLElement, minus: HTMLButtonElement, plus: HTMLButtonElement, key: string | null }[] = [];
 
     constructor(panel: HTMLElement, toolParameters: ToolParameters, toolsPane: ToolsPane) {
         this.panel = panel;
+        this.heading.className = "active-tool-name";
+        this.hint.className = "tool-hint";
+        panel.append(this.heading, this.hint);
         this.toolParameters = toolParameters;
         this.toolsPane = toolsPane;
 
-        // Move out of the toolbar's flow/clipping so it can float over the
-        // canvas instead of pushing toolbar content around.
-        document.body.appendChild(this.panel);
+        // Native popovers escape toolbar clipping without changing tab order.
+        if (!this.nativePopover) document.body.appendChild(panel);
+        toolsPane.container.closest("#toolbar-layout")!.addEventListener("scroll", () => this.reposition(), true);
+        window.addEventListener("resize", () => this.reposition());
 
         for (let i = 0; i < MAX_PARAMETER_ROWS; i++) {
             const built = this.buildRow();
@@ -44,7 +49,6 @@ export default class ParameterStepperPane {
         }
 
         document.addEventListener("toolchange", this.toolChange.bind(this) as EventListener);
-        window.addEventListener("resize", this.reposition.bind(this));
         this.toolChange({detail: {currentTool: this.currentTool}} as CustomEvent);
     }
 
@@ -102,6 +106,8 @@ export default class ParameterStepperPane {
 
     private toolChange(e: CustomEvent) {
         this.currentTool = e.detail.currentTool;
+        const button = this.toolsPane.toolToButtonMapping[this.currentTool];
+        this.heading.textContent = button.getAttribute("aria-label");
         const reselected = e.detail.reselected === true;
 
         const keys = parameterKeysFor(this.currentTool);
@@ -109,7 +115,7 @@ export default class ParameterStepperPane {
             const row = this.rows[i];
             const key = keys[i] ?? null;
             row.key = key;
-            row.row.style.display = key == null ? "none" : "";
+            row.row.hidden = key == null;
             if (key != null) {
                 row.label.textContent = key;
                 row.label.title = descriptionFor(key) ?? "";
@@ -117,9 +123,9 @@ export default class ParameterStepperPane {
             }
         }
 
-        if (keys.length === 0) {
-            this.close();
-        } else if (reselected) {
+        this.hint.hidden = keys.length > 0;
+        this.hint.textContent = toolHints[this.currentTool];
+        if (reselected) {
             // Tapping the already-active tool again toggles the popover,
             // rather than re-opening a panel the user just dismissed.
             this.isOpen ? this.close() : this.open();
@@ -130,12 +136,16 @@ export default class ParameterStepperPane {
 
     private open() {
         this.isOpen = true;
+        this.panel.inert = false;
         this.panel.classList.add("open");
+        if (this.nativePopover && !this.panel.matches(":popover-open")) this.panel.showPopover();
         this.reposition();
     }
 
     private close() {
+        if (this.nativePopover && this.isOpen) this.panel.hidePopover();
         this.isOpen = false;
+        this.panel.inert = true;
         this.panel.classList.remove("open");
     }
 
@@ -143,17 +153,26 @@ export default class ParameterStepperPane {
         if (!this.isOpen) {
             return;
         }
+        // A position-try fallback pinned to the viewport may stay there
+        // after the toolbar scrolls. Clamp against the visible button instead.
+        const toolbar = this.toolsPane.toolbar;
+        const anchored = this.anchored && !toolbar.scrollLeft && !toolbar.scrollTop;
+        this.panel.classList.toggle("anchored", anchored);
+        if (anchored) {
+            this.panel.style.removeProperty("left");
+            this.panel.style.removeProperty("top");
+            return;
+        }
         const button = this.toolsPane.toolToButtonMapping[this.currentTool];
         if (button == null) {
             return;
         }
-        const toolbarPanel = button.closest(".marbling-pane");
         const buttonRect = button.getBoundingClientRect();
-        const toolbarRect = toolbarPanel?.getBoundingClientRect() ?? buttonRect;
+        const toolbarRect = toolbar.getBoundingClientRect();
         const panelRect = this.panel.getBoundingClientRect();
         const margin = 8;
 
-        if (window.matchMedia(NARROW_LAYOUT_QUERY).matches) {
+        if (getComputedStyle(toolbar).flexDirection === "row") {
             // Bottom-edge toolbar: open above the whole toolbar (not just the
             // button), left-aligned to the button.
             let left = buttonRect.left;
@@ -164,7 +183,8 @@ export default class ParameterStepperPane {
             // Right-edge toolbar: open beside the whole toolbar (not just the
             // button), top-aligned to the button.
             let top = buttonRect.top;
-            top = Math.max(margin, Math.min(top, window.innerHeight - panelRect.height - margin));
+            const minTop = parseFloat(getComputedStyle(this.panel).getPropertyValue("--panel-top")) || margin;
+            top = Math.max(margin, Math.min(Math.max(minTop, top), window.innerHeight - panelRect.height - margin));
             this.panel.style.top = `${top}px`;
             this.panel.style.left = `${toolbarRect.left - panelRect.width - margin}px`;
         }
@@ -177,6 +197,8 @@ export default class ParameterStepperPane {
         const value = this.toolParameters.forTool(this.currentTool)[key];
         valueEl.textContent = String(value);
         const [min, max] = guideFor(this.currentTool, key);
+        minus.setAttribute("aria-label", minus.title);
+        plus.setAttribute("aria-label", plus.title);
         minus.disabled = value <= min;
         plus.disabled = value >= max;
     }
