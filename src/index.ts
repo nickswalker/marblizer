@@ -1,4 +1,5 @@
 ///<reference path=".d.ts"/>
+import {t, onLanguageChange, localizePage} from "./i18n.js";
 import "./ui/icons.js";
 import Vec2 from "./models/vector.js";
 import {getParameterByName} from "./parse_query_string.js";
@@ -21,6 +22,8 @@ addEventListener('DOMContentLoaded', async function () {
     let operationsInput = document.getElementById("operations-input")!;
     let parametersPane = document.getElementById("tool-parameters")!;
     let ui = new MarblingUI(marblingWorkspace, toolsPane, optionsPane, colorsPane, operationsInput, parametersPane);
+
+    localizePage();
 
     // The vector renderer is always available and acts as the fallback. It
     // runs in a Worker (off the main thread) when the browser supports
@@ -83,8 +86,8 @@ addEventListener('DOMContentLoaded', async function () {
         const onGpu = active === gpu;
         backendButton.setAttribute("aria-pressed", String(onGpu));
         backendButton.title = onGpu
-            ? "Rendering backend: GPU (WebGPU) — click to switch to the vector renderer"
-            : "Rendering backend: vector — click to switch to the GPU (WebGPU) renderer";
+            ? t("Rendering backend: GPU (WebGPU) — click to switch to the vector renderer")
+            : t("Rendering backend: vector — click to switch to the GPU (WebGPU) renderer");
     }
 
     function switchTo(target: Renderer) {
@@ -102,11 +105,11 @@ addEventListener('DOMContentLoaded', async function () {
     if (backendButton != null && gpu != null) {
         backendButton.style.display = "";
         backendButton.onclick = () => switchTo(active === gpu ? vector : gpu!);
-        updateBackendButton();
+        onLanguageChange(updateBackendButton);
     }
 
     const parameter = getParameterByName("p");
-    if (parameter != null && confirm("Execute passed in program?")) {
+    if (parameter != null && confirm(t("Execute passed in program?"))) {
         const decompressed = LZString.decompressFromEncodedURIComponent(parameter);
         if (decompressed != null) {
             try {

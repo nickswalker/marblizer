@@ -236,6 +236,7 @@ async function downloadFile(page, name) {
 test("project restores Ottoman colors and editable history after rejecting a bad file", async ({page}) => {
     await page.locator(".palettes").click();
     await page.getByLabel("Paper color").selectOption("paper");
+    await expect(page.locator(".paint").first()).toHaveAccessibleName("Lahore indigo");
     await page.getByRole("button", {name: "Ottoman"}).click();
     await page.mouse.click(400, 400);
     await expectHistory(page, 2);
@@ -478,4 +479,61 @@ test("Ink and Paper keep equal toolbar insets and distinct undo behavior", async
         const box = await picker.boundingBox();
         expect([box.width, box.height]).toEqual([44,44]);
     }
+});
+
+test.describe("Turkish localization", () => {
+    test.use({locale: "tr-TR"});
+
+    test("language follows the browser until changed and preserves the drawing", async ({page}) => {
+        const root = page.locator("html");
+        await expect(root).toHaveAttribute("lang", "tr");
+        await expect(page.locator(".drop-tool")).toHaveAccessibleName("Boya damlası");
+        await expect(page.locator("#tool-parameters .label").first()).toHaveText("Yarıçap");
+        await page.mouse.click(300, 300);
+        await expectHistory(page, 1);
+        await page.getByTitle("Yardım").click();
+        const help = page.locator("marbling-help-dialog");
+        await expect(help.getByRole("combobox")).toHaveValue("tr");
+        await help.getByRole("combobox").selectOption("en");
+        await expect(help.getByText("Keyboard shortcuts")).toBeVisible();
+        await help.getByRole("button", {name: "Close"}).click();
+        await expect(root).toHaveAttribute("lang", "en");
+        await expect(page.locator(".drop-tool")).toHaveAccessibleName("Ink drop");
+        await page.locator(".undo").click();
+        await expectHistory(page, 0);
+        await page.reload();
+        await expect(root).toHaveAttribute("lang", "en");
+        await expect(page.locator(".help")).toHaveAttribute("title", "Help");
+    });
+
+    test("localizes palettes, exports and example scripts", async ({page}) => {
+        await page.locator(".palettes").click();
+        await expect(page.locator(".paint").first()).toHaveAccessibleName("Lahor çivit");
+        await expect(page.getByRole("button", {name: "Osmanlı"})).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page.locator(".files").click();
+        await expect(page.getByRole("button", {name: "PNG hazırla"})).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page.locator(".show-script-editor").click();
+        await page.getByTitle("Örnek yükle").click();
+        await expect(page.getByText("Lale · Serbest biz çalışması")).toBeVisible();
+    });
+});
+
+test("switching to Turkish keeps the selected tool and unsaved script", async ({page}) => {
+    await page.locator(".show-script-editor").click();
+    const editor = page.locator(".cm-content");
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.insertText("return []; // draft");
+    await page.locator("#operations-input .close-button").click();
+    await page.locator(".spatter-tool").click();
+    await page.locator(".help").click();
+    const help = page.locator("marbling-help-dialog");
+    await help.getByRole("combobox").selectOption("tr");
+    await help.getByRole("button", {name: "Kapat"}).click();
+    await expect(page.locator(".spatter-tool")).toHaveAccessibleName("Serpme");
+    await expect(page.locator("#tool-parameters .label").first()).toHaveAttribute("title", "Damlaların serpildiği alanın yarıçapı.");
+    await page.getByTitle("Betik düzenleyici").click();
+    await expect(editor).toContainText("return []; // draft");
 });

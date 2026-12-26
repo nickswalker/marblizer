@@ -1,3 +1,4 @@
+import {t, translate} from "../../i18n.js";
 import {css, html, TemplateResult} from "lit";
 import Overlay from "./overlay.js";
 import {ExampleScript, examples} from "../../scripting/example_scripts.js";
@@ -63,7 +64,7 @@ export default class ExamplesDialog extends Overlay {
     private resolve: ((example: ExampleScript | null) => void) | null = null;
 
     protected heading(): string {
-        return "Load example";
+        return t("Load example");
     }
 
     ask(): Promise<ExampleScript | null> {
@@ -87,15 +88,15 @@ export default class ExamplesDialog extends Overlay {
 
     protected content(): TemplateResult {
         return html`
-            <p>Choose a script to load in the editor. Run it on a blank canvas to match the preview.</p>
+            <p>${t("Choose a script to load in the editor. Run it on a blank canvas to match the preview.")}</p>
             <ul>
                 ${examples.map((example) => html`
                     <li>
                         <button type="button" class="example" @click=${() => this.choose(example)}>
                             <img src="/media/images/examples/${example.preview}.webp" width="200" height="152" alt="">
                             <div>
-                                <div class="title">${example.title}</div>
-                                <div class="desc">${example.description}</div>
+                                <div class="title">${translate(example.title)}</div>
+                                <div class="desc">${translate(example.description)}</div>
                             </div>
                         </button>
                     </li>

@@ -1,3 +1,4 @@
+import {t} from "../../i18n.js";
 import {css, html, TemplateResult} from "lit";
 import Overlay from "./overlay.js";
 
@@ -6,7 +7,7 @@ export type DiscardChangesChoice = "download" | "discard" | "cancel";
 // Confirms before an example overwrites whatever the user has typed into the
 // script editor. Three-way choice (rather than a plain confirm()) because
 // "discard" and "save first" are both reasonable answers here, unlike the
-// simple yes/no confirm("Clear the composition?") the canvas reset button
+// simple yes/no confirm(t("Clear the composition?")) the canvas reset button
 // uses elsewhere in the app.
 export default class DiscardChangesDialog extends Overlay {
     static styles = [
@@ -51,7 +52,7 @@ export default class DiscardChangesDialog extends Overlay {
     private resolve: ((choice: DiscardChangesChoice) => void) | null = null;
 
     protected heading(): string {
-        return "Unsaved changes";
+        return t("Unsaved changes");
     }
 
     ask(): Promise<DiscardChangesChoice> {
@@ -75,11 +76,11 @@ export default class DiscardChangesDialog extends Overlay {
 
     protected content(): TemplateResult {
         return html`
-            <p>Loading this example will replace the script you're currently editing.</p>
+            <p>${t("Loading this example will replace the script you're currently editing.")}</p>
             <div class="actions">
-                <button type="button" @click=${() => this.hide()}>Cancel</button>
-                <button type="button" @click=${() => this.choose("discard")}>Continue without saving</button>
-                <button type="button" class="primary" @click=${() => this.choose("download")}>Download &amp; continue</button>
+                <button type="button" @click=${() => this.hide()}>${t("Cancel")}</button>
+                <button type="button" @click=${() => this.choose("discard")}>${t("Continue without saving")}</button>
+                <button type="button" class="primary" @click=${() => this.choose("download")}>${t("Download & continue")}</button>
             </div>
         `;
     }

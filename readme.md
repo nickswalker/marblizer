@@ -8,6 +8,12 @@ An interactive paper marbling web app. [Try it](https://marblizer.nickwalker.us)
 
 Implements the approach from [Lu et. al.](https://www.computer.org/csdl/mags/cg/2012/06/mcg2012060026-abs.html).
 
+## Language
+
+Marblizer uses Turkish when the browser’s primary language is Turkish and English otherwise.
+Choose **English** or **Türkçe** at the top of **Help / Yardım** to override this setting on the current browser.
+Switching languages preserves your drawing and script. JavaScript API names stay in English.
+
 ## Example gallery
 
 Press **S** to open the editor. **Load example** puts a pattern in the editor

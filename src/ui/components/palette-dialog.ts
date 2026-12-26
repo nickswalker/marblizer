@@ -1,3 +1,4 @@
+import {t, translate, language} from "../../i18n.js";
 import {css, html} from "lit";
 import {colorSets} from "../../models/color.js";
 import {ebruSets, pigments} from "../../models/pigments.js";
@@ -39,33 +40,32 @@ export default class PaletteDialog extends Overlay {
         this.show();
     }
 
-    protected heading() { return "Colors & palettes"; }
+    protected heading() { return t("Colors & palettes"); }
 
     protected content() {
         if (!this.pane) return html``;
         const current = this.pane.palette;
         return html`
-            <label>Paper color
+            <label>${t("Paper color")}
                 <select @change=${(e: Event) => this.ground = (e.target as HTMLSelectElement).value}>
-                    <option value="keep">Keep current</option>
-                    <option value="paper">Ebru paper</option>
-                    <option value="water">Ebru water</option>
+                    <option value="keep">${t("Keep current")}</option>
+                    <option value="paper">${t("Ebru paper")}</option>
+                    <option value="water">${t("Ebru water")}</option>
                 </select>
             </label>
             <div class="grid">${sets.map(({colors, name, ground}) => html`
                 <button aria-pressed=${colors.every(c => current.recent.includes(c))}
-                    title=${ground?.turkish ?? name}
                     @click=${() => {
                         const bg = this.ground === "paper" ? ground?.paper : this.ground === "water" ? ground?.water : undefined;
                         this.pane.choosePalette(colors, bg);
                         this.hide();
-                    }}>${name}
+                    }}>${language === "tr" && ground ? ground.turkish : translate(name)}
                     <span class="strip">${colors.map(color => html`<i style="background:${color}"></i>`)}</span>
                 </button>`)}</div>
-            <label>Individual colors
+            <label>${t("Individual colors")}
                 <select @change=${(e: Event) => this.target = (e.target as HTMLSelectElement).value}>
-                    <option value="ink">Set ink</option>
-                    <option value="base">Set paper</option>
+                    <option value="ink">${t("Set ink")}</option>
+                    <option value="base">${t("Set paper")}</option>
                 </select>
             </label>
             <div class="grid">${Object.keys(pigments).map(id => pigments[id as keyof typeof pigments]).map(({hex, name, turkish}) => html`
@@ -74,9 +74,9 @@ export default class PaletteDialog extends Overlay {
                     this.hide();
                 }}>
                     <i style="background:${hex}"></i>
-                    <span>${name}<small lang="tr">${turkish}</small></span>
+                    <span>${language === "tr" ? turkish : name}</span>
                 </button>`)}</div>
-            <small>Gall water is an opaque color here.</small>
+            <small>${t("Gall water is an opaque color here.")}</small>
         `;
     }
 }

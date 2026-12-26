@@ -1,3 +1,4 @@
+import {t} from "../../i18n.js";
 import {css, CSSResultGroup, html, LitElement, TemplateResult} from "lit";
 import {onDialogDismiss} from "../dialog.js";
 
@@ -118,6 +119,7 @@ export default abstract class Overlay extends LitElement {
     }
 
     async show() {
+        this.requestUpdate();
         this.open = true;
         await this.updateComplete;
         if (this.open && this.isConnected) this.dialog.showModal();
@@ -146,7 +148,7 @@ export default abstract class Overlay extends LitElement {
             <dialog class="pane" aria-labelledby="heading">
                 <header>
                     <h1 id="heading">${this.heading()}</h1>
-                    <button type="button" class="close" aria-label="Close" title="Close" @click=${() => this.hide()}><marbling-icon name="close"></marbling-icon></button>
+                    <button type="button" class="close" aria-label=${t("Close")} title=${t("Close")} @click=${() => this.hide()}><marbling-icon name="close"></marbling-icon></button>
                 </header>
                 <div class="body">${this.content()}</div>
             </dialog>

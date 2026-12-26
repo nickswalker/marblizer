@@ -554,6 +554,10 @@ TOOL PARAMETER STEPPER
     cursor: help;
 }
 
+#tool-parameters .stepper-row .label:lang(tr) {
+    text-transform: none;
+}
+
 #tool-parameters .stepper-row .value {
     font-size: 0.75em;
     opacity: 0.7;

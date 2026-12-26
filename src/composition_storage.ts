@@ -1,3 +1,4 @@
+import {t} from "./i18n.js";
 import Vec2 from "./models/vector.js";
 import Color from "./models/color.js";
 import Operation, {ChangeBaseColorOperation} from "./operations/color_operations.js";
@@ -50,7 +51,7 @@ function point(vec: Vec2): Point {
 
 function vec(point: Point): Vec2 {
     if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)) {
-        throw new Error("Invalid coordinates.");
+        throw new Error(t("Invalid coordinates."));
     }
     return new Vec2(point[0], point[1]);
 }
@@ -166,7 +167,7 @@ function reviveOperation(operation: SavedOperation): Operation | null {
 
 export function serializeProject(project: Project): string {
     const operations = project.operations.map(serializeOperation);
-    if (operations.some(op => op == null)) throw new Error("Unsupported operation.");
+    if (operations.some(op => op == null)) throw new Error(t("Unsupported operation."));
     const data: SavedComposition = {
         app: "marblizer", version: VERSION, canvas: point(project.size),
         palette: project.palette, operations: operations as SavedOperation[],
@@ -175,7 +176,7 @@ export function serializeProject(project: Project): string {
 }
 
 function validateColor(hex: string) {
-    if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) throw new Error("Invalid project color.");
+    if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(t("Invalid project color."));
 }
 
 // The same format serves local drafts and downloaded projects. Validate
@@ -184,21 +185,21 @@ export function parseProject(raw: string, draft = false): Project {
     const data: SavedComposition = JSON.parse(raw);
     if (!data || (data.app !== "marblizer" && !(draft && data.app === undefined)) ||
         data.version !== VERSION || !Array.isArray(data.operations)) {
-        throw new Error("Expected a Marblizer project (version 1).");
+        throw new Error(t("Expected a Marblizer project (version 1)."));
     }
     const size = vec(data.canvas);
-    if (!data.canvas.every(n => Number.isSafeInteger(n) && n > 0)) throw new Error("Invalid canvas size.");
+    if (!data.canvas.every(n => Number.isSafeInteger(n) && n > 0)) throw new Error(t("Invalid canvas size."));
     const {palette} = data;
     if (palette !== undefined) {
         if (!palette || !Array.isArray(palette.recent) || palette.recent.length !== 5) {
-            throw new Error("Invalid project palette.");
+            throw new Error(t("Invalid project palette."));
         }
         [palette.foreground, palette.background, ...palette.recent].forEach(validateColor);
     }
 
     let perimeter = 0;
     let count = 0;
-    const invalid = () => { throw new Error("Invalid drawing operation."); };
+    const invalid = () => { throw new Error(t("Invalid drawing operation.")); };
     function deposit(drop: {p: Point; r: number; c: string}) {
         validateColor(drop.c);
         if (!Number.isFinite(drop.r) || drop.r <= 0) invalid();
@@ -241,11 +242,11 @@ export function parseProject(raw: string, draft = false): Project {
             default: invalid();
         }
         const op = reviveOperation(item);
-        if (!op) throw new Error("Unknown operation.");
+        if (!op) throw new Error(t("Unknown operation."));
         if (op instanceof StylusStroke) count += op.pulls.length;
         // The vector renderer samples roughly 126 vertices per pixel of radius.
         if (!draft && (perimeter > 50000 || count > 50000 || data.operations.length > 50000)) {
-            throw new Error("This project is too large for safe vector replay.");
+            throw new Error(t("This project is too large for safe vector replay."));
         }
         return op;
     });

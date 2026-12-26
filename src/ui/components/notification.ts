@@ -1,3 +1,4 @@
+import {t} from "../../i18n.js";
 import {css, html, TemplateResult} from "lit";
 import Overlay from "./overlay.js";
 
@@ -41,7 +42,7 @@ export default class MarblingNotification extends Overlay {
 customElements.define("marbling-notification", MarblingNotification);
 
 // Convenience helper mirroring the old `new UINotification(...).show()` usage.
-export function showNotification(text: string, heading = "Shareable URL"): MarblingNotification {
+export function showNotification(text: string, heading = t("Shareable URL")): MarblingNotification {
     const notification = new MarblingNotification();
     notification.text = text;
     notification.heading_ = heading;

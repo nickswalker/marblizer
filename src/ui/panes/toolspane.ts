@@ -1,3 +1,4 @@
+import {translate, onLanguageChange} from "../../i18n.js";
 import {MarblingRendererDelegate} from "../ui.js";
 import ToolParameters, {Tool} from "../tools.js";
 import {toolKeys} from "../keyboard.js";
@@ -15,6 +16,7 @@ export const toolHints: Record<Tool, string> = {
 export default class ToolsPane {
     container: HTMLElement;
     toolToButtonMapping: { [key: number]: HTMLElement };
+    private toolLabels: Partial<Record<Tool, string>> = {};
     delegate!: MarblingRendererDelegate;
     toolParameters: ToolParameters;
 
@@ -47,9 +49,11 @@ export default class ToolsPane {
         this._currentTool = Tool.Drop;
         for (const key in this.toolToButtonMapping) {
             const button = this.toolToButtonMapping[key];
-            button.setAttribute("aria-pressed", String(Number(key) === this._currentTool));
+            const tool = Number(key) as Tool;
+            this.toolLabels[tool] = button.title;
+            button.setAttribute("aria-pressed", String(tool === this._currentTool));
             button.onclick = this.toolClicked.bind(this);
-            this.annotateTooltip(button, toolHints[Number(key) as Tool], toolKeys[key]);
+            this.annotateTooltip(button, toolHints[tool], toolKeys[key]);
         }
         window.addEventListener("resize", this.hideTip);
         container.closest("#toolbar-layout")!.addEventListener("scroll", this.hideTip, true);
@@ -71,14 +75,20 @@ export default class ToolsPane {
     annotateTooltip(button: HTMLElement, description: string, shortcut?: string) {
         const label = button.title;
         button.removeAttribute("title");
-        button.setAttribute("aria-label", label);
         const tip = document.createElement("div");
         tip.id = "tool-tip-" + label.toLowerCase().replace(/ +/g, "-");
         tip.className = "tool-tip";
         tip.hidden = true;
         tip.setAttribute("role", "tooltip");
         const heading = document.createElement("strong");
-        heading.textContent = label;
+        const title = document.createTextNode("");
+        const hint = document.createTextNode("");
+        heading.append(title);
+        onLanguageChange(() => {
+            title.data = translate(label);
+            hint.data = translate(description);
+            button.setAttribute("aria-label", title.data);
+        });
         if (shortcut) {
             const key = shortcut.toUpperCase();
             button.setAttribute("aria-keyshortcuts", key);
@@ -88,7 +98,7 @@ export default class ToolsPane {
             button.append(badge);
             heading.append(badge.cloneNode(true));
         }
-        tip.append(heading, description);
+        tip.append(heading, hint);
         document.body.append(tip);
         button.setAttribute("aria-describedby", tip.id);
 
@@ -122,6 +132,10 @@ export default class ToolsPane {
         button.addEventListener("pointerleave", this.hideTip);
         button.addEventListener("pointerdown", this.hideTip);
         button.addEventListener("blur", this.hideTip);
+    }
+
+    labelFor(tool: Tool): string {
+        return translate(this.toolLabels[tool] ?? "");
     }
 
     // Select a tool and update which button is highlighted. Shared by mouse

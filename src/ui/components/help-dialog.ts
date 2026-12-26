@@ -1,3 +1,4 @@
+import {t, translate, language, setLanguage} from "../../i18n.js";
 import {css, html, TemplateResult} from "lit";
 import Overlay from "./overlay.js";
 import {Tool} from "../tools.js";
@@ -30,6 +31,24 @@ export default class HelpDialog extends Overlay {
     static styles = [
         Overlay.styles,
         css`
+            .language {
+                display: inline-flex;
+                align-items: center;
+                gap: var(--space-sm, 8px);
+                margin-bottom: var(--space-md, 12px);
+            }
+
+            select {
+                font: inherit;
+                color: inherit;
+                color-scheme: dark;
+                background: #171a1c;
+                border: 1px solid #ffffff3d;
+                border-radius: 5px;
+                padding: 4px 8px;
+                cursor: pointer;
+            }
+
             p {
                 margin: 0 0 var(--space-md, 12px);
             }
@@ -166,14 +185,19 @@ export default class HelpDialog extends Overlay {
 
     protected content(): TemplateResult {
         return html`
-            <p>
-                Marbling is the art of floating ink on a liquid surface, raking it
-                into patterns, and lifting the result onto paper. Marblizer
-                simulates that surface so you can play with the same tools.
-            </p>
+            <label class="language">${language === "tr" ? "Dil / Language" : "Language / Dil"}
+                <select .value=${language} @change=${(event: Event) => {
+                    setLanguage((event.target as HTMLSelectElement).value === "tr" ? "tr" : "en");
+                    this.requestUpdate();
+                }}>
+                    <option lang="en" value="en">English</option>
+                    <option lang="tr" value="tr">Türkçe</option>
+                </select>
+            </label>
+            <p>${t("Marbling is the art of floating ink on a liquid surface, raking it into patterns, and lifting the result onto paper. Marblizer simulates that surface so you can play with the same tools.")}</p>
 
-            <h2>Tools</h2>
-            <p>Pick a tool from the palette on the right, then work on the canvas.</p>
+            <h2>${t("Tools")}</h2>
+            <p>${t("Pick a tool from the palette on the right, then work on the canvas.")}</p>
             <ul>
                 ${tools.map((tool) => {
                     const key = keyFor(tool.tool);
@@ -181,92 +205,59 @@ export default class HelpDialog extends Overlay {
                         <li class="tool">
                             <div class="name">
                                 <marbling-icon name="${tool.icon}"></marbling-icon>
-                                ${tool.name}${key ? html`<kbd>${key.toUpperCase()}</kbd>` : ""}
+                                ${translate(tool.name)}${key ? html`<kbd>${key.toUpperCase()}</kbd>` : ""}
                             </div>
-                            <div class="desc">${tool.description}</div>
+                            <div class="desc">${translate(tool.description)}</div>
                         </li>
                     `;
                 })}
             </ul>
 
-            <h2>Tuning a tool</h2>
-            <p>
-                Picking a tool with adjustable parameters opens a popover with
-                +/- buttons for its primary and secondary values (such as drop
-                size or comb spacing). Scrolling the mouse wheel is a shortcut
-                for the primary parameter, and Shift + scroll for the
-                secondary; the arrow keys do the same thing.
-            </p>
+            <h2>${t("Tuning a tool")}</h2>
+            <p>${t("Picking a tool with adjustable parameters opens a popover with +/- buttons for its primary and secondary values (such as drop size or comb spacing). Scrolling the mouse wheel is a shortcut for the primary parameter, and Shift + scroll for the secondary; the arrow keys do the same thing.")}</p>
 
-            <h2>Color</h2>
-            <p>
-                Choose Ink with the circle to set the color of your next drops.
-                Choose Paper with the folded sheet to change the color beneath
-                the ink. Paper changes can be undone. The five small swatches
-                select recent ink colors.
-            </p>
+            <h2>${t("Color")}</h2>
+            <p>${t("Choose Ink with the circle to set the color of your next drops. Choose Paper with the folded sheet to change the color beneath the ink. Paper changes can be undone. The five small swatches select recent ink colors.")}</p>
 
-            <h2><marbling-icon name="code"></marbling-icon> Scripting</h2>
-            <p>
-                Open the script editor to drive operations with a small
-                JavaScript API, then share a composition as a URL straight from
-                the editor.
-            </p>
+            <h2><marbling-icon name="code"></marbling-icon> ${t("Scripting")}</h2>
+            <p>${t("Open the script editor to drive operations with a small JavaScript API, then share a composition as a URL straight from the editor.")}</p>
 
-            <h2>Palettes</h2>
-            <p>
-                Open the palette button beside the swatches to choose a set or
-                a single ink or paper color. Select Ebru paper or Ebru water
-                before choosing a set to use its matching paper color.
-            </p>
+            <h2>${t("Palettes")}</h2>
+            <p>${t("Open the palette button beside the swatches to choose a set or a single ink or paper color. Select Ebru paper or Ebru water before choosing a set to use its matching paper color.")}</p>
 
-            <h2>Saving</h2>
-            <p>
-                Quick PNG downloads the current image. The folder button opens
-                Save &amp; export. Save a project to keep editing later, or open
-                a .marblizer.json file to restore its colors and drawing history.
-                Export a PNG or JPEG for printing, or an SVG for editable paths.
-                Paper and pigment finishes apply only to raster exports.
-            </p>
+            <h2>${t("Saving")}</h2>
+            <p>${t("Quick PNG downloads the current image. The folder button opens Save & export. Save a project to keep editing later, or open a .marblizer.json file to restore its colors and drawing history. Export a PNG or JPEG for printing, or an SVG for editable paths. Paper and pigment finishes apply only to raster exports.")}</p>
 
-            <h2>Rendering backend</h2>
-            <p>
-                Marblizer can draw the simulation two ways. The vector renderer
-                works in every browser; the GPU (WebGPU) renderer, available on
-                supported browsers and devices, stays fast and sharp even with
-                very long, complex compositions. Both show a live preview of a
-                tool's effect while you drag and produce the same final image;
-                if a GPU/Vec switch appears in the options pane, use it to swap
-                backends at any time without losing your work.
-            </p>
+            <h2>${t("Rendering backend")}</h2>
+            <p>${t("Marblizer can draw the simulation two ways. The vector renderer works in every browser; the GPU (WebGPU) renderer, available on supported browsers and devices, stays fast and sharp even with very long, complex compositions. Both show a live preview of a tool's effect while you drag and produce the same final image; if a GPU/Vec switch appears in the options pane, use it to swap backends at any time without losing your work.")}</p>
 
-            <h2>Install as an app</h2>
-            <p>Marblizer can be installed for a faster, full-screen experience with its own icon.</p>
+            <h2>${t("Install as an app")}</h2>
+            <p>${t("Marblizer can be installed for a faster, full-screen experience with its own icon.")}</p>
             <ul>
                 <li class="tool">
                     <div class="name">iOS</div>
-                    <div class="desc">In Safari, tap the Share icon, then "Add to Home Screen".</div>
+                    <div class="desc">${t("In Safari, tap the Share icon, then \"Add to Home Screen\".")}</div>
                 </li>
                 <li class="tool">
                     <div class="name">Android</div>
-                    <div class="desc">In Chrome, tap the ⋮ menu, then "Install app" (or "Add to Home screen").</div>
+                    <div class="desc">${t("In Chrome, tap the ⋮ menu, then \"Install app\" (or \"Add to Home screen\").")}</div>
                 </li>
                 <li class="tool">
                     <div class="name">macOS / Windows</div>
-                    <div class="desc">In Chrome or Edge, click the install icon in the address bar, or open the menu and choose "Install Marblizer…".</div>
+                    <div class="desc">${t("In Chrome or Edge, click the install icon in the address bar, or open the menu and choose \"Install Marblizer…\".")}</div>
                 </li>
             </ul>
 
-            <h2>Keyboard shortcuts</h2>
+            <h2>${t("Keyboard shortcuts")}</h2>
             <div class="shortcut-grid">
                 ${shortcutSections.map((section) => html`
                     <section>
-                        <h2>${section.title}</h2>
+                        <h2>${translate(section.title)}</h2>
                         <ul>
                             ${section.shortcuts.map((shortcut) => html`
                                 <li class="shortcut">
                                     ${this.renderKeys(shortcut)}
-                                    <span class="desc">${shortcut.def}</span>
+                                    <span class="desc">${translate(shortcut.def)}</span>
                                 </li>
                             `)}
                         </ul>
@@ -274,13 +265,19 @@ export default class HelpDialog extends Overlay {
                 `)}
             </div>
 
-            <h2>About</h2>
+            <h2>${t("About")}</h2>
             <p class="about">
+                ${language === "tr" ? html`
+                Marblizer’ı <a href="https://nickwalker.us/" target="_blank" rel="noopener">Nick Walker</a> geliştirdi.
+                Dünyanın dört bir yanından ziyaretçiler her yıl binlerce kez kullanıyor.
+                Kaynak kodu <a href="https://github.com/nickswalker/marblizer" target="_blank" rel="noopener">GitHub</a>’da.
+                ` : html`
                 Marblizer was made by
                 <a href="https://nickwalker.us/" target="_blank" rel="noopener">Nick Walker</a>.
                 It is used thousands of times each year by visitors from across the world.
                 The source code is on
                 <a href="https://github.com/nickswalker/marblizer" target="_blank" rel="noopener">GitHub</a>.
+                `}
             </p>
         `;
     }

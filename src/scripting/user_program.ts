@@ -1,3 +1,4 @@
+import {t, translate} from "../i18n.js";
 import Vec2 from "../models/vector.js";
 import Color, {colorSets} from "../models/color.js";
 import CircularLineTine from "../operations/circularlinetine.js";
@@ -56,14 +57,20 @@ export default class UserProgram {
             colorAt: async (point: Vec2): Promise<Color | null> => (await context.getColorsAt([point]))[0],
             colorsAt: (points: Vec2[]): Promise<(Color | null)[]> => context.getColorsAt(points),
         };
-        const result = await this.executable.call(scriptData);
+        let result: unknown;
+        try {
+            result = await this.executable.call(scriptData);
+        } catch (error) {
+            if (error instanceof Error) error.message = translate(error.message);
+            throw error;
+        }
         if (!Array.isArray(result)) {
-            throw new TypeError("Return an array of operations, or return [] to leave the canvas unchanged.");
+            throw new TypeError(t("Return an array of operations, or return [] to leave the canvas unchanged."));
         }
         // Check the entire batch before the controller appends anything to history.
         for (const [index, op] of result.entries()) {
             if (!validOperation(op)) {
-                throw new TypeError("Invalid operation at index " + index + ". Check its constructor, coordinates, colors and dimensions.");
+                throw new TypeError(t("Invalid operation at index {value}. Check its constructor, coordinates, colors and dimensions.", String(index)));
             }
         }
         return result;

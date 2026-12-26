@@ -1,3 +1,4 @@
+import {t, onLanguageChange} from "../../i18n.js";
 import PaletteDialog from "../components/palette-dialog.js";
 import type {Palette} from "../../composition_storage.js";
 import {MarblingRendererDelegate} from "../ui.js";
@@ -31,7 +32,7 @@ export default class ColorPane {
         }
 
         this.recentColors = colorSets[0].slice(0, this.swatches.length);
-        this.renderRecentColors();
+        onLanguageChange(() => this.renderRecentColors());
     }
 
     choosePalette(colors: string[], ground?: string) {
@@ -93,7 +94,7 @@ export default class ColorPane {
         for (let i = 0; i < this.swatches.length; i++) {
             const color = this.recentColors[i];
             if (color != null) {
-                this.swatches[i].title = "Use " + color.toHexString();
+                this.swatches[i].title = t("Use {value}", color.toHexString());
                 this.swatches[i].style.backgroundColor = color.toRGBString();
             }
         }

@@ -1,3 +1,4 @@
+import {t, onLanguageChange} from "../../i18n.js";
 import {MarblingRendererDelegate, MarblingUIDelegate} from "../ui.js";
 
 export enum UICommand {
@@ -41,8 +42,10 @@ export default class ControlsPane {
         this.optionToButtonMapping[UICommand.Reset] = resetButton;
 
         const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
-        undoButton.title += isMac ? " (⌘Z)" : " (Ctrl+Z)";
-        redoButton.title += isMac ? " (⇧⌘Z)" : " (Ctrl+Shift+Z)";
+        onLanguageChange(() => {
+            undoButton.title = t("Undo") + (isMac ? " (⌘Z)" : " (Ctrl+Z)");
+            redoButton.title = t("Redo") + (isMac ? " (⇧⌘Z)" : " (Ctrl+Shift+Z)");
+        });
 
         for (const key in this.optionToButtonMapping) {
             this.optionToButtonMapping[key].onclick = () => this.uiDelegate.applyCommand(Number(key));

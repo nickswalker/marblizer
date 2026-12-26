@@ -1,3 +1,4 @@
+import {t, translate} from "../i18n.js";
 import {default as ControlsPane, UICommand} from "./panes/controlspane.js";
 import type {Project} from "../composition_storage.js";
 import type FileDialog from "./components/file-dialog.js";
@@ -165,7 +166,7 @@ export default class MarblingUI implements MarblingUIDelegate {
                 this.adjustToolParameter(1, -1);
                 return;
             case KeyboardShortcut.R:
-                if (confirm("Clear the composition?")) {
+                if (confirm(t("Clear the composition?"))) {
                     this._delegate.reset();
                     this.syncHistoryControls();
                 }
@@ -215,7 +216,7 @@ export default class MarblingUI implements MarblingUIDelegate {
     applyCommand(command: UICommand): void {
         switch (command) {
             case UICommand.Reset: {
-                if (confirm("Clear the composition?")) {
+                if (confirm(t("Clear the composition?"))) {
                     this._delegate.reset();
                     this.syncHistoryControls();
                 }
@@ -288,7 +289,7 @@ export default class MarblingUI implements MarblingUIDelegate {
         } catch (error) {
             this.keyboardManager.acceptingNewKeys = true;
             console.error(error);
-            alert("Could not load the script editor. Check your connection and reload the page.");
+            alert(t("Could not load the script editor. Check your connection and reload the page."));
         } finally {
             this.loadingEditor = false;
         }
@@ -358,7 +359,7 @@ export default class MarblingUI implements MarblingUIDelegate {
         } catch (error) {
             if (!(error instanceof RangeError)) throw error;
             this.mouseOut();
-            alert(error.message);
+            alert(translate(error.message));
             return null;
         }
     }

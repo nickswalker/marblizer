@@ -1,3 +1,4 @@
+import {t, translate, onLanguageChange} from "../../i18n.js";
 import ToolParameters, {descriptionFor, guideFor, parameterKeysFor, Tool} from "../tools.js";
 import ToolsPane, {toolHints} from "./toolspane.js";
 
@@ -49,6 +50,10 @@ export default class ParameterStepperPane {
         }
 
         document.addEventListener("toolchange", this.toolChange.bind(this) as EventListener);
+        onLanguageChange(() => {
+            this.refreshLabels();
+            this.reposition();
+        });
         this.toolChange({detail: {currentTool: this.currentTool}} as CustomEvent);
     }
 
@@ -104,11 +109,8 @@ export default class ParameterStepperPane {
         return built;
     }
 
-    private toolChange(e: CustomEvent) {
-        this.currentTool = e.detail.currentTool;
-        const button = this.toolsPane.toolToButtonMapping[this.currentTool];
-        this.heading.textContent = button.getAttribute("aria-label");
-        const reselected = e.detail.reselected === true;
+    private refreshLabels() {
+        this.heading.textContent = this.toolsPane.labelFor(this.currentTool);
 
         const keys = parameterKeysFor(this.currentTool);
         for (let i = 0; i < this.rows.length; i++) {
@@ -117,15 +119,20 @@ export default class ParameterStepperPane {
             row.key = key;
             row.row.hidden = key == null;
             if (key != null) {
-                row.label.textContent = key;
-                row.label.title = descriptionFor(key) ?? "";
+                row.label.textContent = translate(key);
+                row.label.title = translate(descriptionFor(key) ?? "");
                 this.updateStepperButtons(key, row.value, row.minus, row.plus);
             }
         }
 
         this.hint.hidden = keys.length > 0;
-        this.hint.textContent = toolHints[this.currentTool];
-        if (reselected) {
+        this.hint.textContent = translate(toolHints[this.currentTool]);
+    }
+
+    private toolChange(e: CustomEvent) {
+        this.currentTool = e.detail.currentTool;
+        this.refreshLabels();
+        if (e.detail.reselected === true) {
             // Tapping the already-active tool again toggles the popover,
             // rather than re-opening a panel the user just dismissed.
             this.isOpen ? this.close() : this.open();
@@ -191,8 +198,8 @@ export default class ParameterStepperPane {
     }
 
     private updateStepperButtons(key: string, valueEl: HTMLElement, minus: HTMLButtonElement, plus: HTMLButtonElement) {
-        minus.title = `Decrease ${key}`;
-        plus.title = `Increase ${key}`;
+        minus.title = t("Decrease {value}", translate(key));
+        plus.title = t("Increase {value}", translate(key));
 
         const value = this.toolParameters.forTool(this.currentTool)[key];
         valueEl.textContent = String(value);

@@ -1,3 +1,4 @@
+import {t, translate, language} from "../../i18n.js";
 import {css, html, nothing} from "lit";
 import {parseProject, Project, serializeProject} from "../../composition_storage.js";
 import Color from "../../models/color.js";
@@ -20,7 +21,7 @@ export default class FileDialog extends Overlay {
     private controller!: MarblingRendererDelegate;
     private project!: Project;
     private source!: [number, number];
-    private name = "Untitled";
+    private name?: string;
     private preset: Size = "screen";
     private locked = true;
     private settings: ExportOptions = {
@@ -73,7 +74,7 @@ export default class FileDialog extends Overlay {
         }
     `];
 
-    protected heading() { return "Save & export"; }
+    protected heading() { return t("Save & export"); }
 
     present(controller: MarblingRendererDelegate) {
         this.controller = controller;
@@ -111,7 +112,7 @@ export default class FileDialog extends Overlay {
     }
 
     private get stem() {
-        return this.name.trim().replace(/[^\p{L}\p{N} ._-]/gu, "-") || "marblizer";
+        return (this.name ?? t("Untitled")).trim().replace(/[^\p{L}\p{N} ._-]/gu, "-") || "marblizer";
     }
 
     private saveProject() {
@@ -127,11 +128,11 @@ export default class FileDialog extends Overlay {
         try {
             const project = parseProject(await file.text());
             if (!this.open) return;
-            if (this.project.operations.length && !confirm("Replace the current drawing and its undo history? Save a project first to keep it.")) return;
+            if (this.project.operations.length && !confirm(t("Replace the current drawing and its undo history? Save a project first to keep it."))) return;
             this.controller.restore(project);
             this.name = file.name.replace(/(\.marblizer)?\.json$/i, "");
             this.hide();
-        } catch (error) { this.fail("Could not open project. " + error); }
+        } catch (error) { this.fail(t("Could not open project. ") + (error instanceof Error ? translate(error.message) : error)); }
     }
 
     private stop() {
@@ -151,7 +152,7 @@ export default class FileDialog extends Overlay {
 
     private fail(error: unknown) {
         this.stop();
-        this.error = String(error);
+        this.error = error instanceof Error ? translate(error.message) : String(error);
     }
 
     private get invalidSize() {
@@ -166,7 +167,7 @@ export default class FileDialog extends Overlay {
         if (this.preview) URL.revokeObjectURL(this.preview);
         this.preview = undefined;
         if (this.invalidSize) {
-            this.error = "Use whole pixels, up to 32,768 per side and 64 megapixels total.";
+            this.error = t("Use whole pixels, up to 32,768 per side and 64 megapixels total.");
             return;
         }
         this.timer = window.setTimeout(() => this.renderFile(true), 120);
@@ -201,7 +202,7 @@ export default class FileDialog extends Overlay {
                     return;
                 }
                 this.stop();
-                if ("error" in data) this.error = data.error;
+                if ("error" in data) this.error = translate(data.error);
                 else if (preview) {
                     if (this.preview) URL.revokeObjectURL(this.preview);
                     this.preview = URL.createObjectURL(data.blob);
@@ -211,7 +212,7 @@ export default class FileDialog extends Overlay {
                 }
             };
             worker.onerror = e => {
-                if (this.worker === worker) this.fail(e.message || "Rendering failed. Try a smaller size.");
+                if (this.worker === worker) this.fail(e.message || t("Rendering failed. Try a smaller size."));
             };
             worker.postMessage(job, [job.data.buffer]);
         } catch (error) { this.fail(error); }
@@ -237,20 +238,20 @@ export default class FileDialog extends Overlay {
         const file = () => this.renderRoot.querySelector<HTMLInputElement>('[type=file]')!;
         return html`
             <div class="project">
-                <input aria-label="File name" .value=${this.name} placeholder="File name" @input=${(e: Event) => this.name = (e.target as HTMLInputElement).value}>
-                <button ?disabled=${this.busy} @click=${this.saveProject}>Save project</button>
-                <button ?disabled=${this.busy} @click=${() => file().click()}>Open project</button>
+                <input aria-label=${t("File name")} .value=${this.name ?? t("Untitled")} placeholder=${t("File name")} @input=${(e: Event) => this.name = (e.target as HTMLInputElement).value}>
+                <button ?disabled=${this.busy} @click=${this.saveProject}>${t("Save project")}</button>
+                <button ?disabled=${this.busy} @click=${() => file().click()}>${t("Open project")}</button>
                 <input hidden type="file" accept=".json,application/json" @change=${() => this.readFile(file())}>
             </div>
             <div class="layout">
                 <div>
-                    <div class="sheet">${this.preview ? html`<img src=${this.preview} alt="Export preview">` : this.error ? "Preview unavailable" : this.busy ? "Rendering export…" : "Preparing preview…"}</div>
+                    <div class="sheet">${this.preview ? html`<img src=${this.preview} alt=${t("Export preview")}>` : this.error ? t("Preview unavailable") : this.busy ? t("Rendering export…") : t("Preparing preview…")}</div>
                     <div class="meta">${o.width || "–"} × ${o.height || "–"} px${o.print ? " · 300 dpi" : ""}
-                        <small>${this.project.operations.length} operations · ${this.source.join(" × ")} canvas</small>
+                        <small>${this.project.operations.length} ${t("operations")} · ${this.source.join(" × ")} ${t("canvas")}</small>
                     </div>
                 </div>
                 <fieldset ?disabled=${this.busy}>
-                    <label>Format
+                    <label>${t("Format")}
                         <select .value=${o.format} @change=${(e: Event) => {
                             o.format = (e.target as HTMLSelectElement).value as Format;
                             if (o.format === "jpeg") o.transparent = false;
@@ -258,58 +259,58 @@ export default class FileDialog extends Overlay {
                             this.changed();
                         }}>
                             <option value="png">PNG</option><option value="jpeg">JPEG</option>
-                            <option value="svg">SVG</option><option value="svgz">SVGZ · compressed</option>
+                            <option value="svg">SVG</option><option value="svgz">${t("SVGZ · compressed")}</option>
                         </select>
                     </label>
-                    <label>Size
+                    <label>${t("Size")}
                         <select @change=${(e: Event) => this.resize((e.target as HTMLSelectElement).value as Size)}>
-                            ${(Object.keys(sizes) as Size[]).map(key => html`<option value=${key} ?selected=${key === this.preset}>${sizes[key]}</option>`)}
+                            ${(Object.keys(sizes) as Size[]).map(key => html`<option value=${key} ?selected=${key === this.preset}>${translate(sizes[key])}</option>`)}
                         </select>
                     </label>
                     ${custom ? html`
                         <div class="row">${(["width", "height"] as const).map(key => html`
-                            <label>${key === "width" ? "W" : "H"}<input type="number" min="1" aria-label=${key}
+                            <label>${key === "width" ? t("W") : t("H")}<input type="number" min="1" aria-label=${t(key)}
                                 .value=${Number.isFinite(o[key]) ? String(o[key]) : ""} @input=${(e: Event) => this.dimension(key, (e.target as HTMLInputElement).valueAsNumber)}></label>`)}
                         </div>
                         <label><input type="checkbox" .checked=${this.locked} @change=${() => {
                             this.locked = !this.locked;
                             this.dimension("width", o.width);
-                        }}>Lock aspect ratio</label>` : nothing}
+                        }}>${t("Lock aspect ratio")}</label>` : nothing}
                     ${o.print || (custom && !this.locked) ? html`
-                        <label>Framing<select @change=${(e: Event) => {
+                        <label>${t("Framing")}<select @change=${(e: Event) => {
                             o.fit = (e.target as HTMLSelectElement).value as ExportOptions["fit"];
                             this.changed();
                         }}>
-                            <option value="contain" ?selected=${o.fit === "contain"}>Fit whole canvas</option>
-                            <option value="cover" ?selected=${o.fit === "cover"}>Fill & crop</option>
+                            <option value="contain" ?selected=${o.fit === "contain"}>${t("Fit whole canvas")}</option>
+                            <option value="cover" ?selected=${o.fit === "cover"}>${t("Fill & crop")}</option>
                         </select></label>` : nothing}
                     ${vector ? html`
-                        <label>Paths<select @change=${(e: Event) => {
+                        <label>${t("Paths")}<select @change=${(e: Event) => {
                             o.detail = (e.target as HTMLSelectElement).value as ExportOptions["detail"];
                             this.changed();
                         }}>
-                            <option value="compact" ?selected=${o.detail === "compact"}>Compact curves</option>
-                            <option value="full" ?selected=${o.detail === "full"}>All points</option>
+                            <option value="compact" ?selected=${o.detail === "compact"}>${t("Compact curves")}</option>
+                            <option value="full" ?selected=${o.detail === "full"}>${t("All points")}</option>
                         </select></label>` : html`
-                        <label>Quality<select @change=${(e: Event) => {
+                        <label>${t("Quality")}<select @change=${(e: Event) => {
                             o.samples = (e.target as HTMLSelectElement).value === "4" ? 4 : 1;
                             this.changed();
                         }}>
-                            <option value="1" ?selected=${o.samples === 1}>Standard</option>
-                            <option value="4" ?selected=${o.samples === 4}>4× sampling</option>
+                            <option value="1" ?selected=${o.samples === 1}>${t("Standard")}</option>
+                            <option value="4" ?selected=${o.samples === 4}>${t("4× sampling")}</option>
                         </select></label>`}
-                    ${o.format !== "jpeg" ? this.check("Transparent background", "transparent") : nothing}
-                    ${vector ? html`<small>Vector exports keep editable paths. Paper and pigment finishes are available in PNG and JPEG.</small>` :
-                        html`${this.check("Paper fibers", "paper")}${this.check("Pigment grain", "pigment")}`}
+                    ${o.format !== "jpeg" ? this.check(t("Transparent background"), "transparent") : nothing}
+                    ${vector ? html`<small>${t("Vector exports keep editable paths. Paper and pigment finishes are available in PNG and JPEG.")}</small>` :
+                        html`${this.check(t("Paper fibers"), "paper")}${this.check(t("Pigment grain"), "pigment")}`}
                 </fieldset>
             </div>
             ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : nothing}
             <div class="actions" aria-live="polite">
-                ${this.busy ? html`<progress aria-label="Export progress" .value=${this.progress}></progress>
-                    ${Math.round(this.progress*100)}% <button @click=${this.changed}>Cancel</button>` :
-                this.result ? html`<small>${(this.result.size/1024).toLocaleString(undefined,{maximumFractionDigits: 1})} KB</small>
-                    <button class="primary" @click=${this.download}>Download ${o.format.toUpperCase()}</button>` :
-                html`<button class="primary" ?disabled=${this.invalidSize} @click=${() => this.renderFile(false)}>Prepare ${o.format.toUpperCase()}</button>`}
+                ${this.busy ? html`<progress aria-label=${t("Export progress")} .value=${this.progress}></progress>
+                    ${Math.round(this.progress*100)}% <button @click=${this.changed}>${t("Cancel")}</button>` :
+                this.result ? html`<small>${(this.result.size/1024).toLocaleString(language,{maximumFractionDigits: 1})} KB</small>
+                    <button class="primary" @click=${this.download}>${t("Download {value}", o.format.toUpperCase())}</button>` :
+                html`<button class="primary" ?disabled=${this.invalidSize} @click=${() => this.renderFile(false)}>${t("Prepare {value}", o.format.toUpperCase())}</button>`}
             </div>
         `;
     }

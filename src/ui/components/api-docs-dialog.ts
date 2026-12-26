@@ -1,3 +1,4 @@
+import {t, translate, language} from "../../i18n.js";
 import {ebruSets} from "../../models/pigments.js";
 import {css, html, TemplateResult} from "lit";
 import Overlay from "./overlay.js";
@@ -173,17 +174,17 @@ export default class ApiDocsDialog extends Overlay {
     ];
 
     protected heading(): string {
-        return "Scripting API";
+        return t("Scripting API");
     }
 
     private renderSection(section: ApiSection): TemplateResult {
         return html`
-            <h2>${section.title}</h2>
+            <h2>${section.title === "Script context (this)" ? t("Script context (this)") : section.title}</h2>
             <ul>
                 ${section.entries.map((entry) => html`
                     <li class="entry">
                         <span class="signature">${entry.signature}</span>
-                        <span class="desc">${entry.description}</span>
+                        <span class="desc">${translate(entry.description)}</span>
                     </li>
                 `)}
             </ul>
@@ -201,7 +202,7 @@ export default class ApiDocsDialog extends Overlay {
                                 <span class="swatch" style="background-color: ${c.toRGBString()}"></span>
                             `)}
                         </div>
-                        <span>${ebruSets[i-4]?.name ?? ""}</span>
+                        <span>${ebruSets[i-4]?.[language === "tr" ? "turkish" : "name"] ?? ""}</span>
                     </div>
                 `)}
             </div>
@@ -211,9 +212,15 @@ export default class ApiDocsDialog extends Overlay {
     protected content(): TemplateResult {
         return html`
             <p>
+                ${language === "tr" ? html`
+                Buraya JavaScript yazın. <code>await</code> kullanabilirsiniz. İşlemleri sırayla eklemek için
+                bir dizi döndürün. Değişiklik yapmamak için <code>return []</code> kullanın.
+                Her işlem ayrı ayrı geri alınır. Yalnızca güvendiğiniz betikleri çalıştırın.
+                ` : html`
                 Write JavaScript here. You can use <code>await</code>. Return an array
                 of operations to append in order, or <code>return []</code> for no change.
                 Each operation is one undo step. Only run scripts you trust.
+                `}
             </p>
             <p>
                 <code>const p = new Vec2(this.canvasWidth / 2, this.canvasHeight / 2);<br>
